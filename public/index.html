@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Survey Platform</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Survey Platform</h1>
+      <p class="subtitle">Share your feedback and help shape better programs</p>
+    </header>
+
+    <main>
+      <section id="survey-list" class="survey-list">
+        <h2>Available Surveys</h2>
+        <div id="surveys-container" class="surveys-grid">
+          <div class="loading">Loading surveys...</div>
+        </div>
+      </section>
+
+      <section id="survey-form" class="survey-form hidden">
+        <button id="back-btn" class="back-btn">&larr; Back to Surveys</button>
+        <div id="form-container"></div>
+      </section>
+
+      <section id="thank-you" class="thank-you hidden">
+        <div class="thank-you-content">
+          <div class="thank-you-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+          <h2>Thank You!</h2>
+          <p id="thank-you-survey-name"></p>
+          <p class="thank-you-sub">Your response has been recorded. We appreciate you taking the time to share your feedback.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>&copy; 2026 Survey Platform. All rights reserved.</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

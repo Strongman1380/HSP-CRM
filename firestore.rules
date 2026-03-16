@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // During development — allow all reads and writes
+    // TODO: Lock this down before going public with sensitive data
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}

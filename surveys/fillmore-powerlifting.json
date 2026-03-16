@@ -1,0 +1,222 @@
+{
+  "id": "fillmore-powerlifting",
+  "title": "Fillmore County Powerlifting Parent Survey",
+  "description": "This survey is intended to gather parent feedback about interest, expectations, scheduling, and possible paid coaching opportunities for Fillmore County powerlifting.",
+  "active": true,
+  "createdAt": "2026-03-14T00:00:00Z",
+  "questions": [
+    {
+      "id": "parentName",
+      "type": "text",
+      "label": "Parent/Guardian Name",
+      "required": true
+    },
+    {
+      "id": "athleteName",
+      "type": "text",
+      "label": "Athlete Name",
+      "required": true
+    },
+    {
+      "id": "athleteAge",
+      "type": "number",
+      "label": "Athlete Age",
+      "required": true
+    },
+    {
+      "id": "schoolOrAffiliation",
+      "type": "text",
+      "label": "School or community affiliation",
+      "required": false
+    },
+    {
+      "id": "phone",
+      "type": "text",
+      "label": "Best phone number",
+      "required": false
+    },
+    {
+      "id": "email",
+      "type": "email",
+      "label": "Best email address",
+      "required": false
+    },
+    {
+      "id": "programExpectations",
+      "type": "textarea",
+      "label": "What are your expectations for this program?",
+      "required": true
+    },
+    {
+      "id": "athleteGoals",
+      "type": "checkbox",
+      "label": "What would you most like your athlete to gain from this program?",
+      "options": [
+        "Strength development",
+        "Proper lifting technique",
+        "Confidence",
+        "Competition preparation",
+        "Discipline and work ethic",
+        "General fitness",
+        "Other"
+      ],
+      "required": true
+    },
+    {
+      "id": "interestLevel",
+      "type": "radio",
+      "label": "How interested are you in having your child participate in a regular Fillmore County powerlifting program?",
+      "options": [
+        "Very interested",
+        "Somewhat interested",
+        "Unsure",
+        "Not interested at this time"
+      ],
+      "required": true
+    },
+    {
+      "id": "weeklyStructurePreference",
+      "type": "radio",
+      "label": "If the program were offered weekly, what type of structure would you prefer?",
+      "options": [
+        "Formal group practices with multiple athletes training together",
+        "Small group sessions",
+        "A mix of group training and individual attention",
+        "Mostly individual coaching",
+        "Other"
+      ],
+      "required": true
+    },
+    {
+      "id": "preferredSchedule",
+      "type": "checkbox",
+      "label": "What days or times would work best for your family?",
+      "options": [
+        "Weekday evenings",
+        "Saturday mornings",
+        "Sunday afternoons",
+        "Flexible",
+        "Other"
+      ],
+      "required": false
+    },
+    {
+      "id": "interestedInIndividualCoaching",
+      "type": "radio",
+      "label": "Would you be interested in optional individual coaching sessions if they become available?",
+      "options": [
+        "Yes",
+        "No",
+        "Maybe"
+      ],
+      "required": true
+    },
+    {
+      "id": "individualSessionAmount",
+      "type": "number",
+      "label": "If so, how much would you be willing to pay per individual session?",
+      "required": false
+    },
+    {
+      "id": "interestedInHomeGarageTraining",
+      "type": "radio",
+      "label": "Would you be interested in private training held at my personal workout facility at home (garage gym)?",
+      "options": [
+        "Yes",
+        "No",
+        "Maybe"
+      ],
+      "required": true
+    },
+    {
+      "id": "preferredIndividualTrainingLocation",
+      "type": "radio",
+      "label": "If you are not interested in private training at my home facility, what other option would you prefer?",
+      "options": [
+        "Geneva Fitness Center",
+        "Fillmore County Fitness Center",
+        "School weight room",
+        "Another local facility",
+        "Not interested in individual sessions",
+        "Other"
+      ],
+      "required": false
+    },
+    {
+      "id": "willingToHelpWithGymMembership",
+      "type": "radio",
+      "label": "If individual sessions required a gym membership or cost-sharing, would you be willing to help with that?",
+      "options": [
+        "Yes",
+        "No",
+        "Maybe",
+        "Need more information"
+      ],
+      "required": true
+    },
+    {
+      "id": "experienceLevel",
+      "type": "radio",
+      "label": "What is your athlete's current experience level with lifting or powerlifting?",
+      "options": [
+        "No experience",
+        "Beginner",
+        "Some lifting experience",
+        "Competitive powerlifting experience"
+      ],
+      "required": true
+    },
+    {
+      "id": "transportationChallenge",
+      "type": "radio",
+      "label": "Would transportation be a challenge for regular participation?",
+      "options": [
+        "Yes",
+        "No",
+        "Maybe"
+      ],
+      "required": false
+    },
+    {
+      "id": "pricingPreference",
+      "type": "radio",
+      "label": "If paid options were offered, which would you prefer?",
+      "options": [
+        "Per-session pricing",
+        "Monthly pricing",
+        "Only free group programming",
+        "Need more information"
+      ],
+      "required": false
+    },
+    {
+      "id": "interestedInCompetitions",
+      "type": "radio",
+      "label": "Would you be interested in your child participating in competitions if the program develops further?",
+      "options": [
+        "Yes",
+        "No",
+        "Maybe"
+      ],
+      "required": true
+    },
+    {
+      "id": "safetyExpectations",
+      "type": "textarea",
+      "label": "What expectations would you have regarding supervision, safety, and instruction during training sessions?",
+      "required": false
+    },
+    {
+      "id": "concerns",
+      "type": "textarea",
+      "label": "What concerns, if any, would you have about your child participating in this type of program?",
+      "required": false
+    },
+    {
+      "id": "additionalComments",
+      "type": "textarea",
+      "label": "Is there anything else you would like us to know?",
+      "required": false
+    }
+  ]
+}

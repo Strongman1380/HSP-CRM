@@ -1,0 +1,71 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #07091a;
+  color: white;
+}
+
+/* Dark scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #0b0f1e; }
+::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.3); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(245, 158, 11, 0.6); }
+
+@layer utilities {
+  .glow-gold {
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.45), 0 0 28px rgba(245, 158, 11, 0.15);
+  }
+  .glow-blue {
+    box-shadow: 0 0 14px rgba(59, 130, 246, 0.45), 0 0 28px rgba(59, 130, 246, 0.15);
+  }
+  .glow-green {
+    box-shadow: 0 0 14px rgba(34, 197, 94, 0.45), 0 0 28px rgba(34, 197, 94, 0.15);
+  }
+  .glow-purple {
+    box-shadow: 0 0 14px rgba(168, 85, 247, 0.45), 0 0 28px rgba(168, 85, 247, 0.15);
+  }
+  .glow-orange {
+    box-shadow: 0 0 14px rgba(249, 115, 22, 0.45), 0 0 28px rgba(249, 115, 22, 0.15);
+  }
+  .card-dark {
+    background: linear-gradient(135deg, #0e1535 0%, #0a1028 100%);
+    border: 1px solid rgba(245, 158, 11, 0.12);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .card-dark:hover {
+    border-color: rgba(245, 158, 11, 0.28);
+    box-shadow: 0 4px 28px rgba(0, 0, 0, 0.5);
+  }
+  .btn-gold {
+    background: linear-gradient(135deg, #d97706, #b45309);
+    box-shadow: 0 0 14px rgba(217, 119, 6, 0.4);
+    color: white;
+    transition: all 0.2s;
+  }
+  .btn-gold:hover {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    box-shadow: 0 0 22px rgba(245, 158, 11, 0.55);
+  }
+  .btn-gold:disabled {
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: none;
+    color: rgba(255, 255, 255, 0.3);
+    cursor: not-allowed;
+  }
+  .input-dark {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: white;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input-dark::placeholder {
+    color: rgba(255, 255, 255, 0.35);
+  }
+  .input-dark:focus {
+    outline: none;
+    border-color: rgba(245, 158, 11, 0.5);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12);
+  }
+}
