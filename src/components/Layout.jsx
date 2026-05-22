@@ -14,12 +14,12 @@ const navItems = [
   { to: '/settings', label: 'Settings',  icon: Settings },
 ]
 
-// SVG logo mark for Hinrichs Specialty Services
+// SVG logo mark for Hinrichs Specialty Services & Technology
 function HSSLogo({ size = 36 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
       <rect width="36" height="36" rx="8" fill="url(#hss-grad)" />
-      <rect width="36" height="36" rx="8" fill="none" stroke="rgba(245,158,11,0.5)" strokeWidth="1" />
+      <rect width="36" height="36" rx="8" fill="none" stroke="rgba(0,255,65,0.5)" strokeWidth="1" />
       {/* H */}
       <rect x="6"  y="10" width="2.5" height="16" rx="0.5" fill="white" fillOpacity="0.95" />
       <rect x="6"  y="17" width="7"   height="2"  rx="0.5" fill="white" fillOpacity="0.95" />
@@ -28,8 +28,8 @@ function HSSLogo({ size = 36 }) {
       <path d="M17.5 11 h7 a1 1 0 0 1 1 1 v3 a1 1 0 0 1-1 1 h-5 a1 1 0 0 0-1 1 v3 a1 1 0 0 0 1 1 h6" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" strokeOpacity="0.95" fill="none"/>
       <defs>
         <linearGradient id="hss-grad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-          <stop offset="0%"   stopColor="#1a1f3a" />
-          <stop offset="100%" stopColor="#0d1020" />
+          <stop offset="0%"   stopColor="#0a1a0a" />
+          <stop offset="100%" stopColor="#050a05" />
         </linearGradient>
       </defs>
     </svg>
@@ -40,11 +40,11 @@ function SidebarContent({ onNavClick }) {
   return (
     <>
       {/* Logo / Brand */}
-      <div className="flex items-center gap-3 px-4 py-5 border-b border-white/8">
+      <div className="flex items-center gap-3 px-4 py-5 border-b border-white/15">
         <HSSLogo size={36} />
         <div className="leading-tight">
-          <p className="text-xs font-bold text-amber-400 tracking-widest uppercase">HSS</p>
-          <p className="text-[11px] text-white/50 leading-snug">Hinrichs Specialty<br />Services</p>
+          <p className="text-xs font-bold text-amber-400 tracking-widest uppercase">HSST</p>
+          <p className="text-[11px] text-white/70 leading-snug">Hinrichs Specialty<br />Services &amp; Technology</p>
         </div>
       </div>
 
@@ -59,8 +59,8 @@ function SidebarContent({ onNavClick }) {
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
                 isActive
-                  ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30 glow-gold'
-                  : 'text-white/50 hover:text-white hover:bg-white/6 border border-transparent'
+                  ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30 glow-green'
+                  : 'text-white/70 hover:text-white hover:bg-white/10 border border-transparent'
               }`
             }
           >
@@ -71,8 +71,8 @@ function SidebarContent({ onNavClick }) {
       </nav>
 
       {/* Footer */}
-      <div className="px-4 py-3 border-t border-white/8">
-        <p className="text-[10px] text-white/20 tracking-wide">HSS PLATFORM · v2.0</p>
+      <div className="px-4 py-3 border-t border-white/15">
+        <p className="text-[10px] text-white/40 tracking-wide">HSST PLATFORM · v2.0</p>
       </div>
     </>
   )
@@ -82,19 +82,19 @@ export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
-    <div className="flex h-screen bg-[#07091a]">
+    <div className="flex h-screen bg-[#0a0f0a]">
       {/* Sidebar — desktop */}
-      <aside className="hidden md:flex flex-col w-56 bg-[#070b18] text-white shrink-0 border-r border-amber-500/8">
+      <aside className="hidden md:flex flex-col w-56 bg-[#050805] text-white shrink-0 border-r border-amber-500/22">
         <SidebarContent />
       </aside>
 
       {/* Mobile top bar */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 py-2.5 bg-[#070b18] border-b border-amber-500/15">
+      <div className="md:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 py-2.5 bg-[#050805] border-b border-amber-500/15">
         <div className="flex items-center gap-2.5">
           <HSSLogo size={30} />
           <div>
-            <p className="text-[10px] font-bold text-amber-400 tracking-widest uppercase leading-none">HSS</p>
-            <p className="text-[10px] text-white/40 leading-none mt-0.5">Platform</p>
+            <p className="text-[10px] font-bold text-amber-400 tracking-widest uppercase leading-none">HSST</p>
+            <p className="text-[10px] text-white/60 leading-none mt-0.5">Platform</p>
           </div>
         </div>
         <button onClick={() => setMobileOpen(true)} className="p-1.5 text-white/60 hover:text-white">
@@ -106,10 +106,10 @@ export default function Layout() {
       {mobileOpen && (
         <div className="md:hidden fixed inset-0 z-40 flex">
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-          <aside className="relative flex flex-col w-60 bg-[#070b18] text-white border-r border-amber-500/15">
+          <aside className="relative flex flex-col w-60 bg-[#050805] text-white border-r border-amber-500/15">
             <button
               onClick={() => setMobileOpen(false)}
-              className="absolute top-3 right-3 text-white/40 hover:text-white p-1"
+              className="absolute top-3 right-3 text-white/60 hover:text-white p-1"
             >
               <X size={18} />
             </button>

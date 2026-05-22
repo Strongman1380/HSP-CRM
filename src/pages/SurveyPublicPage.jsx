@@ -127,7 +127,7 @@ export default function SurveyPublicPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#07091a]">
+      <div className="min-h-screen flex items-center justify-center bg-[#0a0f0a]">
         <Loader2 size={32} className="animate-spin text-amber-400" />
       </div>
     )
@@ -135,10 +135,10 @@ export default function SurveyPublicPage() {
 
   if (notFound || !survey) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#07091a]">
+      <div className="min-h-screen flex items-center justify-center bg-[#0a0f0a]">
         <div className="text-center">
           <p className="text-4xl font-bold text-white/15 mb-2">404</p>
-          <p className="text-white/45">This survey wasn't found or is no longer active.</p>
+          <p className="text-white/65">This survey wasn't found or is no longer active.</p>
         </div>
       </div>
     )
@@ -146,25 +146,25 @@ export default function SurveyPublicPage() {
 
   if (done) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#07091a] p-4">
+      <div className="min-h-screen flex items-center justify-center bg-[#0a0f0a] p-4">
         <div className="card-dark rounded-2xl p-10 max-w-md w-full text-center">
           <div className="w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto mb-5 glow-green">
             <CheckCircle2 size={36} className="text-emerald-400" />
           </div>
           <h1 className="text-2xl font-bold text-white mb-2">Thank You!</h1>
           <p className="font-semibold text-white/70 mb-1">"{survey.title}" — completed</p>
-          <p className="text-sm text-white/40">Your response has been recorded. We appreciate you taking the time to share your feedback.</p>
+          <p className="text-sm text-white/60">Your response has been recorded. We appreciate you taking the time to share your feedback.</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#07091a] py-10 px-4">
+    <div className="min-h-screen bg-[#0a0f0a] py-10 px-4">
       <div className="max-w-2xl mx-auto">
         <div className="card-dark rounded-2xl overflow-hidden">
           <div className="px-8 py-6 border-b border-amber-500/15"
-            style={{ background: 'linear-gradient(135deg, #1a1200 0%, #0e1028 100%)' }}>
+            style={{ background: 'linear-gradient(135deg, #0a140a 0%, #050a05 100%)' }}>
             <h1 className="text-2xl font-bold text-white">{survey.title}</h1>
             {survey.description && (
               <p className="text-amber-400/60 mt-2 text-sm">{survey.description}</p>
@@ -188,7 +188,7 @@ export default function SurveyPublicPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="btn-gold w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold"
+              className="btn-green w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold"
             >
               {submitting ? <Loader2 size={18} className="animate-spin" /> : null}
               {submitting ? 'Submitting...' : 'Submit Response'}

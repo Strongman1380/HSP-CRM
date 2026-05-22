@@ -17,7 +17,7 @@ const STATUSES = [
   { value: 'lead',     label: 'Lead',     color: 'bg-blue-500/15 text-blue-400 border-blue-500/25' },
   { value: 'client',   label: 'Client',   color: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25' },
   { value: 'prospect', label: 'Prospect', color: 'bg-amber-500/15 text-amber-400 border-amber-500/25' },
-  { value: 'inactive', label: 'Inactive', color: 'bg-white/8 text-white/40 border-white/10' },
+  { value: 'inactive', label: 'Inactive', color: 'bg-white/8 text-white/60 border-white/22' },
 ]
 
 const NOTE_TYPES = [
@@ -80,10 +80,10 @@ function ContactModal({ contact, onClose, onSaved }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
       <div className="rounded-2xl shadow-2xl w-full max-w-lg border border-amber-500/20"
-           style={{ background: 'linear-gradient(135deg,#0e1535 0%,#0a1028 100%)' }}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+           style={{ background: 'linear-gradient(135deg,#0a140a 0%,#050a05 100%)' }}>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/22">
           <h2 className="font-semibold text-white">{contact ? 'Edit Contact' : 'Add Contact'}</h2>
-          <button onClick={onClose} className="text-white/40 hover:text-white"><X size={20} /></button>
+          <button onClick={onClose} className="text-white/60 hover:text-white"><X size={20} /></button>
         </div>
 
         <div className="px-6 py-5 space-y-3">
@@ -91,33 +91,33 @@ function ContactModal({ contact, onClose, onSaved }) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-white/55 mb-1">First Name *</label>
+              <label className="block text-xs text-white/75 mb-1">First Name *</label>
               <input className={inputCls} value={form.firstName} onChange={e => set('firstName', e.target.value)} />
             </div>
             <div>
-              <label className="block text-xs text-white/55 mb-1">Last Name *</label>
+              <label className="block text-xs text-white/75 mb-1">Last Name *</label>
               <input className={inputCls} value={form.lastName} onChange={e => set('lastName', e.target.value)} />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs text-white/55 mb-1">Email</label>
+            <label className="block text-xs text-white/75 mb-1">Email</label>
             <input type="email" className={inputCls} value={form.email} onChange={e => set('email', e.target.value)} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-white/55 mb-1">Phone</label>
+              <label className="block text-xs text-white/75 mb-1">Phone</label>
               <input className={inputCls} value={form.phone} onChange={e => set('phone', e.target.value)} />
             </div>
             <div>
-              <label className="block text-xs text-white/55 mb-1">Company</label>
+              <label className="block text-xs text-white/75 mb-1">Company</label>
               <input className={inputCls} value={form.company} onChange={e => set('company', e.target.value)} />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs text-white/55 mb-1">Status</label>
+            <label className="block text-xs text-white/75 mb-1">Status</label>
             <select
               className={`${inputCls} cursor-pointer`}
               value={form.status}
@@ -130,12 +130,12 @@ function ContactModal({ contact, onClose, onSaved }) {
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t border-white/10 flex justify-end gap-3">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-white/50 hover:text-white transition-colors">Cancel</button>
+        <div className="px-6 py-4 border-t border-white/22 flex justify-end gap-3">
+          <button onClick={onClose} className="px-4 py-2 text-sm text-white/70 hover:text-white transition-colors">Cancel</button>
           <button
             onClick={save}
             disabled={saving}
-            className="btn-gold flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
+            className="btn-green flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
           >
             {saving ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
             {saving ? 'Saving...' : 'Save Contact'}
@@ -192,34 +192,34 @@ function ContactPanel({ contact, onClose, onEdit, onDelete }) {
     call:    'text-blue-400',
     email:   'text-purple-400',
     meeting: 'text-emerald-400',
-  }[type] || 'text-white/40')
+  }[type] || 'text-white/60')
 
   return (
-    <div className="flex flex-col h-full border-l border-white/8 bg-[#090d1f]">
+    <div className="flex flex-col h-full border-l border-white/15 bg-[#050a05]">
       {/* Header */}
-      <div className="flex items-start justify-between px-5 py-4 border-b border-white/8">
+      <div className="flex items-start justify-between px-5 py-4 border-b border-white/15">
         <div>
           <h3 className="font-semibold text-white text-lg">
             {contact.firstName} {contact.lastName}
           </h3>
-          {contact.company && <p className="text-sm text-white/45 mt-0.5">{contact.company}</p>}
+          {contact.company && <p className="text-sm text-white/65 mt-0.5">{contact.company}</p>}
           <div className="mt-2">{statusBadge(contact.status)}</div>
         </div>
         <div className="flex items-center gap-1">
-          <button onClick={() => onEdit(contact)} className="p-1.5 rounded-lg hover:bg-white/8 text-white/40 hover:text-amber-400 transition-colors">
+          <button onClick={() => onEdit(contact)} className="p-1.5 rounded-lg hover:bg-white/8 text-white/60 hover:text-amber-400 transition-colors">
             <Edit2 size={16} />
           </button>
-          <button onClick={() => onDelete(contact)} className="p-1.5 rounded-lg hover:bg-red-500/10 text-white/40 hover:text-red-400 transition-colors">
+          <button onClick={() => onDelete(contact)} className="p-1.5 rounded-lg hover:bg-red-500/10 text-white/60 hover:text-red-400 transition-colors">
             <Trash2 size={16} />
           </button>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/8 text-white/40 hover:text-white transition-colors ml-1">
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/8 text-white/60 hover:text-white transition-colors ml-1">
             <X size={16} />
           </button>
         </div>
       </div>
 
       {/* Contact info */}
-      <div className="px-5 py-3 border-b border-white/8 space-y-2">
+      <div className="px-5 py-3 border-b border-white/15 space-y-2">
         {contact.email && (
           <a href={`mailto:${contact.email}`} className="flex items-center gap-2 text-sm text-white/60 hover:text-amber-400 transition-colors">
             <Mail size={14} className="shrink-0" />
@@ -235,7 +235,7 @@ function ContactPanel({ contact, onClose, onEdit, onDelete }) {
       </div>
 
       {/* Add note */}
-      <div className="px-5 py-3 border-b border-white/8">
+      <div className="px-5 py-3 border-b border-white/15">
         <div className="flex gap-2 mb-2">
           {NOTE_TYPES.map(t => {
             const Icon = t.icon
@@ -246,7 +246,7 @@ function ContactPanel({ contact, onClose, onEdit, onDelete }) {
                 className={`flex items-center gap-1 text-xs px-2 py-1 rounded-lg border transition-all ${
                   noteType === t.value
                     ? 'bg-amber-500/15 border-amber-500/30 text-amber-400'
-                    : 'border-white/10 text-white/35 hover:text-white/60'
+                    : 'border-white/22 text-white/55 hover:text-white/80'
                 }`}
               >
                 <Icon size={12} />
@@ -267,7 +267,7 @@ function ContactPanel({ contact, onClose, onEdit, onDelete }) {
           <button
             onClick={addNote}
             disabled={addingNote || !noteText.trim()}
-            className="btn-gold px-3 rounded-lg shrink-0 self-stretch"
+            className="btn-green px-3 rounded-lg shrink-0 self-stretch"
           >
             {addingNote ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
           </button>
@@ -277,22 +277,22 @@ function ContactPanel({ contact, onClose, onEdit, onDelete }) {
       {/* Notes list */}
       <div className="flex-1 overflow-y-auto px-5 py-3 space-y-2">
         {loadingNotes ? (
-          <div className="flex justify-center py-6"><Loader2 size={20} className="animate-spin text-white/30" /></div>
+          <div className="flex justify-center py-6"><Loader2 size={20} className="animate-spin text-white/50" /></div>
         ) : notes.length === 0 ? (
-          <p className="text-xs text-white/25 text-center py-6">No activity yet</p>
+          <p className="text-xs text-white/45 text-center py-6">No activity yet</p>
         ) : (
           notes.map(note => (
-            <div key={note.id} className="group flex gap-2 p-3 rounded-lg bg-white/3 border border-white/6 hover:border-white/10 transition-all">
+            <div key={note.id} className="group flex gap-2 p-3 rounded-lg bg-white/3 border border-white/6 hover:border-white/22 transition-all">
               <span className={`mt-0.5 shrink-0 ${noteTypeColor(note.type)}`}><NoteIcon type={note.type} /></span>
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-white/80 leading-relaxed">{note.content}</p>
-                <p className="text-xs text-white/25 mt-1">
+                <p className="text-xs text-white/45 mt-1">
                   {note.createdAt?.toDate?.()?.toLocaleString() ?? ''}
                 </p>
               </div>
               <button
                 onClick={() => deleteNote(note.id)}
-                className="opacity-0 group-hover:opacity-100 text-white/25 hover:text-red-400 transition-all shrink-0"
+                className="opacity-0 group-hover:opacity-100 text-white/45 hover:text-red-400 transition-all shrink-0"
               >
                 <X size={13} />
               </button>
@@ -365,14 +365,14 @@ export default function CRMPage() {
       {/* Left pane */}
       <div className={`flex flex-col ${selected ? 'hidden md:flex md:w-1/2 lg:w-3/5' : 'flex-1'}`}>
         {/* Header */}
-        <div className="flex items-center justify-between px-4 md:px-8 pt-4 md:pt-8 pb-4 border-b border-white/8">
+        <div className="flex items-center justify-between px-4 md:px-8 pt-4 md:pt-8 pb-4 border-b border-white/15">
           <div>
             <h1 className="text-2xl font-bold text-white">CRM</h1>
-            <p className="text-white/50 text-sm mt-0.5">{contacts.length} contacts</p>
+            <p className="text-white/70 text-sm mt-0.5">{contacts.length} contacts</p>
           </div>
           <button
             onClick={() => { setEditingContact(null); setShowModal(true) }}
-            className="btn-gold flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
+            className="btn-green flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
           >
             <Plus size={16} />
             Add Contact
@@ -380,9 +380,9 @@ export default function CRMPage() {
         </div>
 
         {/* Search + filter */}
-        <div className="px-4 md:px-8 py-3 border-b border-white/8 space-y-3">
+        <div className="px-4 md:px-8 py-3 border-b border-white/15 space-y-3">
           <div className="relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
             <input
               className="input-dark w-full rounded-lg pl-9 pr-3 py-2 text-sm"
               placeholder="Search contacts..."
@@ -398,7 +398,7 @@ export default function CRMPage() {
                 className={`text-xs px-3 py-1 rounded-lg border transition-all font-medium ${
                   filter === s.value
                     ? 'bg-amber-500/15 border-amber-500/30 text-amber-400'
-                    : 'border-white/10 text-white/40 hover:text-white/70'
+                    : 'border-white/22 text-white/60 hover:text-white/85'
                 }`}
               >
                 {s.label}
@@ -414,7 +414,7 @@ export default function CRMPage() {
           ) : filtered.length === 0 ? (
             <div className="text-center py-20">
               <Users size={40} className="text-white/15 mx-auto mb-3" />
-              <p className="text-white/40 text-sm">
+              <p className="text-white/60 text-sm">
                 {contacts.length === 0 ? 'No contacts yet. Add your first one.' : 'No contacts match your search.'}
               </p>
             </div>
@@ -426,7 +426,7 @@ export default function CRMPage() {
                   onClick={() => setSelected(c)}
                   className={`w-full text-left flex items-center gap-4 px-4 py-3 rounded-xl border transition-all ${
                     selected?.id === c.id
-                      ? 'bg-amber-500/10 border-amber-500/25 glow-gold'
+                      ? 'bg-amber-500/10 border-amber-500/25 glow-green'
                       : 'card-dark hover:border-white/15'
                   }`}
                 >
@@ -439,14 +439,14 @@ export default function CRMPage() {
                     <p className="font-medium text-white text-sm">
                       {c.firstName} {c.lastName}
                     </p>
-                    <p className="text-xs text-white/40 truncate">
+                    <p className="text-xs text-white/60 truncate">
                       {c.company && <span>{c.company} · </span>}
                       {c.email}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {statusBadge(c.status)}
-                    <ChevronRight size={14} className="text-white/20" />
+                    <ChevronRight size={14} className="text-white/40" />
                   </div>
                 </button>
               ))}

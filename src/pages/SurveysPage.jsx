@@ -1,46 +1,14 @@
 import { useEffect, useState } from 'react'
 import {
   collection, getDocs, addDoc, updateDoc, deleteDoc,
-  doc, serverTimestamp, query, orderBy, where
+  doc, serverTimestamp, query, orderBy
 } from 'firebase/firestore'
 import { db, isFirebaseConfigured } from '../firebase'
 import NotConfigured from '../components/NotConfigured'
 import {
   Plus, Wand2, Link2, ToggleLeft, ToggleRight, Trash2,
-  Copy, Check, Loader2, ChevronDown, ChevronUp, X, ClipboardList, Download
+  Copy, Check, Loader2, ChevronDown, ChevronUp, X, ClipboardList
 } from 'lucide-react'
-
-const FILLMORE_SURVEY = {
-  id: 'fillmore-powerlifting',
-  title: 'Fillmore County Powerlifting Parent Survey',
-  description: 'This survey is intended to gather parent feedback about interest, expectations, scheduling, and possible paid coaching opportunities for Fillmore County powerlifting.',
-  active: true,
-  questions: [
-    { id: 'parentName', type: 'text', label: 'Parent/Guardian Name', required: true },
-    { id: 'athleteName', type: 'text', label: 'Athlete Name', required: true },
-    { id: 'athleteAge', type: 'number', label: 'Athlete Age', required: true },
-    { id: 'schoolOrAffiliation', type: 'text', label: 'School or community affiliation', required: false },
-    { id: 'phone', type: 'text', label: 'Best phone number', required: false },
-    { id: 'email', type: 'email', label: 'Best email address', required: false },
-    { id: 'programExpectations', type: 'textarea', label: 'What are your expectations for this program?', required: true },
-    { id: 'athleteGoals', type: 'checkbox', label: 'What would you most like your athlete to gain from this program?', options: ['Strength development', 'Proper lifting technique', 'Confidence', 'Competition preparation', 'Discipline and work ethic', 'General fitness', 'Other'], required: true },
-    { id: 'interestLevel', type: 'radio', label: 'How interested are you in having your child participate in a regular Fillmore County powerlifting program?', options: ['Very interested', 'Somewhat interested', 'Unsure', 'Not interested at this time'], required: true },
-    { id: 'weeklyStructurePreference', type: 'radio', label: 'If the program were offered weekly, what type of structure would you prefer?', options: ['Formal group practices with multiple athletes training together', 'Small group sessions', 'A mix of group training and individual attention', 'Mostly individual coaching', 'Other'], required: true },
-    { id: 'preferredSchedule', type: 'checkbox', label: 'What days or times would work best for your family?', options: ['Weekday evenings', 'Saturday mornings', 'Sunday afternoons', 'Flexible', 'Other'], required: false },
-    { id: 'interestedInIndividualCoaching', type: 'radio', label: 'Would you be interested in optional individual coaching sessions if they become available?', options: ['Yes', 'No', 'Maybe'], required: true },
-    { id: 'individualSessionAmount', type: 'number', label: 'If so, how much would you be willing to pay per individual session?', required: false },
-    { id: 'interestedInHomeGarageTraining', type: 'radio', label: 'Would you be interested in private training held at my personal workout facility at home (garage gym)?', options: ['Yes', 'No', 'Maybe'], required: true },
-    { id: 'preferredIndividualTrainingLocation', type: 'radio', label: 'If you are not interested in private training at my home facility, what other option would you prefer?', options: ['Geneva Fitness Center', 'Fillmore County Fitness Center', 'School weight room', 'Another local facility', 'Not interested in individual sessions', 'Other'], required: false },
-    { id: 'willingToHelpWithGymMembership', type: 'radio', label: 'If individual sessions required a gym membership or cost-sharing, would you be willing to help with that?', options: ['Yes', 'No', 'Maybe', 'Need more information'], required: true },
-    { id: 'experienceLevel', type: 'radio', label: "What is your athlete's current experience level with lifting or powerlifting?", options: ['No experience', 'Beginner', 'Some lifting experience', 'Competitive powerlifting experience'], required: true },
-    { id: 'transportationChallenge', type: 'radio', label: 'Would transportation be a challenge for regular participation?', options: ['Yes', 'No', 'Maybe'], required: false },
-    { id: 'pricingPreference', type: 'radio', label: 'If paid options were offered, which would you prefer?', options: ['Per-session pricing', 'Monthly pricing', 'Only free group programming', 'Need more information'], required: false },
-    { id: 'interestedInCompetitions', type: 'radio', label: 'Would you be interested in your child participating in competitions if the program develops further?', options: ['Yes', 'No', 'Maybe'], required: true },
-    { id: 'safetyExpectations', type: 'textarea', label: 'What expectations would you have regarding supervision, safety, and instruction during training sessions?', required: false },
-    { id: 'concerns', type: 'textarea', label: 'What concerns, if any, would you have about your child participating in this type of program?', required: false },
-    { id: 'additionalComments', type: 'textarea', label: 'Is there anything else you would like us to know?', required: false },
-  ],
-}
 
 // ─── AI Survey Builder Modal ───────────────────────────────────────────────
 function AIBuilderModal({ onClose, onSaved }) {
@@ -97,14 +65,14 @@ function AIBuilderModal({ onClose, onSaved }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col border border-amber-500/20 glow-gold"
-        style={{ background: 'linear-gradient(135deg, #0e1535 0%, #0a1028 100%)' }}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+      <div className="rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col border border-amber-500/20 glow-green"
+        style={{ background: 'linear-gradient(135deg, #0a140a 0%, #050a05 100%)' }}>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/22">
           <div className="flex items-center gap-2">
             <Wand2 size={20} className="text-amber-400" />
             <h2 className="font-semibold text-white">AI Survey Builder</h2>
           </div>
-          <button onClick={onClose} className="text-white/40 hover:text-white transition-colors">
+          <button onClick={onClose} className="text-white/60 hover:text-white transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -128,26 +96,26 @@ function AIBuilderModal({ onClose, onSaved }) {
           )}
 
           {preview && (
-            <div className="border border-white/10 rounded-xl p-4 bg-white/4 space-y-3">
+            <div className="border border-white/22 rounded-xl p-4 bg-white/4 space-y-3">
               <div>
                 <h3 className="font-semibold text-white">{preview.title}</h3>
-                <p className="text-sm text-white/55">{preview.description}</p>
+                <p className="text-sm text-white/75">{preview.description}</p>
               </div>
               <p className="text-xs font-medium text-amber-400/70 uppercase tracking-wide">
                 {preview.questions.length} Questions
               </p>
               <div className="space-y-2">
                 {preview.questions.map((q, i) => (
-                  <div key={q.id} className="rounded-lg border border-white/8 px-3 py-2 bg-white/4">
+                  <div key={q.id} className="rounded-lg border border-white/15 px-3 py-2 bg-white/4">
                     <p className="text-sm font-medium text-white/90">
                       {i + 1}. {q.label}
                       {q.required && <span className="text-red-400 ml-1">*</span>}
                     </p>
-                    <p className="text-xs text-white/40 capitalize mt-0.5">{q.type}</p>
+                    <p className="text-xs text-white/60 capitalize mt-0.5">{q.type}</p>
                     {q.options && (
                       <ul className="mt-1 space-y-0.5">
                         {q.options.map(opt => (
-                          <li key={opt} className="text-xs text-white/50">· {opt}</li>
+                          <li key={opt} className="text-xs text-white/70">· {opt}</li>
                         ))}
                       </ul>
                     )}
@@ -158,11 +126,11 @@ function AIBuilderModal({ onClose, onSaved }) {
           )}
         </div>
 
-        <div className="px-6 py-4 border-t border-white/10 flex items-center justify-between gap-3">
+        <div className="px-6 py-4 border-t border-white/22 flex items-center justify-between gap-3">
           <button
             onClick={generate}
             disabled={loading || !description.trim()}
-            className="btn-gold flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
+            className="btn-green flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
           >
             {loading ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
             {loading ? 'Generating...' : preview ? 'Regenerate' : 'Generate Survey'}
@@ -202,8 +170,8 @@ function SurveyCard({ survey, docId, onToggle, onDelete }) {
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <h3 className="font-semibold text-white truncate">{survey.title}</h3>
-          <p className="text-sm text-white/55 mt-0.5 line-clamp-2">{survey.description}</p>
-          <p className="text-xs text-white/35 mt-1">{survey.questions?.length ?? 0} questions</p>
+          <p className="text-sm text-white/75 mt-0.5 line-clamp-2">{survey.description}</p>
+          <p className="text-xs text-white/55 mt-1">{survey.questions?.length ?? 0} questions</p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
@@ -213,11 +181,11 @@ function SurveyCard({ survey, docId, onToggle, onDelete }) {
           >
             {survey.active
               ? <ToggleRight size={22} className="text-emerald-400" />
-              : <ToggleLeft size={22} className="text-white/30" />}
+              : <ToggleLeft size={22} className="text-white/50" />}
           </button>
           <button
             onClick={() => onDelete(docId, survey.title)}
-            className="p-1.5 rounded-lg hover:bg-red-500/10 text-white/30 hover:text-red-400 transition-colors"
+            className="p-1.5 rounded-lg hover:bg-red-500/10 text-white/50 hover:text-red-400 transition-colors"
           >
             <Trash2 size={17} />
           </button>
@@ -226,13 +194,13 @@ function SurveyCard({ survey, docId, onToggle, onDelete }) {
 
       {/* Share link row */}
       <div className="mt-4 flex items-center gap-2">
-        <div className="flex-1 flex items-center gap-2 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 min-w-0">
-          <Link2 size={14} className="text-white/35 shrink-0" />
-          <span className="text-xs text-white/45 truncate font-mono">{shareUrl}</span>
+        <div className="flex-1 flex items-center gap-2 bg-white/5 border border-white/22 rounded-lg px-3 py-1.5 min-w-0">
+          <Link2 size={14} className="text-white/55 shrink-0" />
+          <span className="text-xs text-white/65 truncate font-mono">{shareUrl}</span>
         </div>
         <button
           onClick={copyLink}
-          className="btn-gold flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg shrink-0"
+          className="btn-green flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg shrink-0"
         >
           {copied ? <Check size={13} /> : <Copy size={13} />}
           {copied ? 'Copied!' : 'Copy Link'}
@@ -242,7 +210,7 @@ function SurveyCard({ survey, docId, onToggle, onDelete }) {
       {/* Expand questions */}
       <button
         onClick={() => setExpanded(e => !e)}
-        className="mt-3 flex items-center gap-1 text-xs text-white/35 hover:text-white/60 transition-colors"
+        className="mt-3 flex items-center gap-1 text-xs text-white/55 hover:text-white/80 transition-colors"
       >
         {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
         {expanded ? 'Hide questions' : 'Preview questions'}
@@ -251,7 +219,7 @@ function SurveyCard({ survey, docId, onToggle, onDelete }) {
       {expanded && survey.questions && (
         <ol className="mt-3 space-y-1 list-decimal list-inside">
           {survey.questions.map(q => (
-            <li key={q.id} className="text-xs text-white/55">{q.label}</li>
+            <li key={q.id} className="text-xs text-white/75">{q.label}</li>
           ))}
         </ol>
       )}
@@ -259,47 +227,19 @@ function SurveyCard({ survey, docId, onToggle, onDelete }) {
   )
 }
 
-const LOCAL_SURVEYS = [
-  { ...FILLMORE_SURVEY, docId: FILLMORE_SURVEY.id, _local: true },
-]
-
 // ─── Main Page ───────────────────────────────────────────────────────────────
 export default function SurveysPage() {
-  const [surveys, setSurveys] = useState(LOCAL_SURVEYS)
+  const [surveys, setSurveys] = useState([])
   const [loading, setLoading] = useState(false)
   const [showBuilder, setShowBuilder] = useState(false)
-  const [seeding, setSeeding] = useState(false)
-
-  async function seedFillmore() {
-    setSeeding(true)
-    try {
-      const existing = await getDocs(query(collection(db, 'surveys'), where('id', '==', FILLMORE_SURVEY.id)))
-      if (!existing.empty) {
-        alert('Fillmore powerlifting survey is already saved to Firebase.')
-        return
-      }
-      await addDoc(collection(db, 'surveys'), { ...FILLMORE_SURVEY, createdAt: serverTimestamp() })
-      await loadSurveys()
-    } catch (e) {
-      alert('Failed to save survey to Firebase.')
-    } finally {
-      setSeeding(false)
-    }
-  }
 
   async function loadSurveys() {
     setLoading(true)
     try {
-      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
-      const fetch = getDocs(query(collection(db, 'surveys'), orderBy('createdAt', 'desc')))
-      const snap = await Promise.race([fetch, timeout])
-      const firestoreSurveys = snap.docs.map(d => ({ docId: d.id, ...d.data() }))
-      // Merge: Firestore surveys take priority; keep local ones not yet in Firestore
-      const firestoreIds = new Set(firestoreSurveys.map(s => s.id || s.docId))
-      const localOnly = LOCAL_SURVEYS.filter(s => !firestoreIds.has(s.id))
-      setSurveys([...firestoreSurveys, ...localOnly])
+      const snap = await getDocs(query(collection(db, 'surveys'), orderBy('createdAt', 'desc')))
+      setSurveys(snap.docs.map(d => ({ docId: d.id, ...d.data() })))
     } catch {
-      // Keep showing local surveys on error/timeout
+      // Firestore unavailable
     } finally {
       setLoading(false)
     }
@@ -308,19 +248,13 @@ export default function SurveysPage() {
   useEffect(() => { if (isFirebaseConfigured) { loadSurveys() } }, [])
 
   async function toggleSurvey(docId, active) {
-    const survey = surveys.find(s => s.docId === docId)
-    if (survey?._local) {
-      setSurveys(s => s.map(x => x.docId === docId ? { ...x, active } : x))
-      return
-    }
     await updateDoc(doc(db, 'surveys', docId), { active })
     setSurveys(s => s.map(x => x.docId === docId ? { ...x, active } : x))
   }
 
   async function deleteSurvey(docId, title) {
     if (!confirm(`Delete "${title}"? This cannot be undone.`)) return
-    const survey = surveys.find(s => s.docId === docId)
-    if (!survey?._local) await deleteDoc(doc(db, 'surveys', docId))
+    await deleteDoc(doc(db, 'surveys', docId))
     setSurveys(s => s.filter(x => x.docId !== docId))
   }
 
@@ -331,25 +265,15 @@ export default function SurveysPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-white">Surveys</h1>
-          <p className="text-white/50 mt-1">Create, share, and track your surveys.</p>
+          <p className="text-white/70 mt-1">Create, share, and track your surveys.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={seedFillmore}
-            disabled={seeding}
-            className="flex items-center gap-2 bg-white/8 hover:bg-white/12 border border-white/15 text-white/70 hover:text-white px-4 py-2 rounded-lg text-sm font-medium transition-all disabled:opacity-40"
-          >
-            {seeding ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-            Load Powerlifting Survey
-          </button>
-          <button
-            onClick={() => setShowBuilder(true)}
-            className="btn-gold flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
-          >
-            <Wand2 size={16} />
-            Create with AI
-          </button>
-        </div>
+        <button
+          onClick={() => setShowBuilder(true)}
+          className="btn-green flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
+        >
+          <Wand2 size={16} />
+          Create with AI
+        </button>
       </div>
 
       {loading ? (
@@ -358,12 +282,12 @@ export default function SurveysPage() {
         </div>
       ) : surveys.length === 0 ? (
         <div className="text-center py-20 card-dark rounded-xl">
-          <ClipboardList size={40} className="text-white/20 mx-auto mb-4" />
-          <p className="font-medium text-white/50">No surveys yet</p>
-          <p className="text-sm text-white/35 mt-1 mb-6">Use the AI builder to create your first survey in seconds.</p>
+          <ClipboardList size={40} className="text-white/40 mx-auto mb-4" />
+          <p className="font-medium text-white/70">No surveys yet</p>
+          <p className="text-sm text-white/55 mt-1 mb-6">Use the AI builder to create your first survey in seconds.</p>
           <button
             onClick={() => setShowBuilder(true)}
-            className="btn-gold inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
+            className="btn-green inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
           >
             <Wand2 size={16} />
             Create with AI
