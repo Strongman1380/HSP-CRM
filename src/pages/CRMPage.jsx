@@ -195,7 +195,7 @@ function ContactPanel({ contact, onClose, onEdit, onDelete }) {
   }[type] || 'text-white/60')
 
   return (
-    <div className="flex flex-col h-full border-l border-white/15 bg-[#050a05]">
+    <div className="flex flex-col h-full border-l border-white/15 bg-[#0f1f0f]">
       {/* Header */}
       <div className="flex items-start justify-between px-5 py-4 border-b border-white/15">
         <div>

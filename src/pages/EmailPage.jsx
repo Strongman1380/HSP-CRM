@@ -93,7 +93,7 @@ function ComposeModal({ onClose, contacts }) {
   if (sent) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div className="rounded-2xl border border-emerald-500/30 bg-[#0a140a] p-12 text-center shadow-2xl">
+        <div className="rounded-2xl border border-emerald-500/30 bg-[#0f1f0f] p-12 text-center shadow-2xl">
           <CheckCircle2 size={48} className="text-emerald-400 mx-auto mb-4" />
           <h2 className="font-semibold text-white text-lg mb-1">Campaign Sent!</h2>
           <p className="text-sm text-white/60">Your email was delivered to {selected.length} recipient{selected.length !== 1 ? 's' : ''}.</p>

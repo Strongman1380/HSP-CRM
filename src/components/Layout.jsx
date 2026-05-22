@@ -40,11 +40,11 @@ function SidebarContent({ onNavClick }) {
   return (
     <>
       {/* Logo / Brand */}
-      <div className="flex items-center gap-3 px-4 py-5 border-b border-white/15">
+      <div className="flex items-center gap-3 px-4 py-5 border-b border-green-500/15">
         <HSSLogo size={36} />
         <div className="leading-tight">
-          <p className="text-xs font-bold text-amber-400 tracking-widest uppercase">HSST</p>
-          <p className="text-[11px] text-white/70 leading-snug">Hinrichs Specialty<br />Services &amp; Technology</p>
+          <p className="text-xs font-bold text-[#00ff41] tracking-widest uppercase">HSST</p>
+          <p className="text-[11px] text-[#e0ffe0]/60 leading-snug">Hinrichs Specialty<br />Services &amp; Technology</p>
         </div>
       </div>
 
@@ -59,20 +59,26 @@ function SidebarContent({ onNavClick }) {
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
                 isActive
-                  ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30 glow-green'
-                  : 'text-white/70 hover:text-white hover:bg-white/10 border border-transparent'
+                  ? 'bg-[#00ff41]/10 text-[#00ff41] border border-[#00ff41]/25'
+                  : 'text-[#e0ffe0]/60 hover:text-[#e0ffe0] hover:bg-white/5 border border-transparent'
               }`
+            }
+            style={({ isActive }) =>
+              isActive
+                ? { textShadow: '0 0 12px rgba(0,255,65,0.6), 0 0 24px rgba(0,255,65,0.3)' }
+                : undefined
             }
           >
             <Icon size={17} />
             {label}
+            {/* Active dot indicator */}
           </NavLink>
         ))}
       </nav>
 
       {/* Footer */}
-      <div className="px-4 py-3 border-t border-white/15">
-        <p className="text-[10px] text-white/40 tracking-wide">HSST PLATFORM · v2.0</p>
+      <div className="px-4 py-3 border-t border-green-500/15">
+        <p className="text-[10px] text-[#e0ffe0]/30 tracking-wide">HSST PLATFORM · v2.0</p>
       </div>
     </>
   )
@@ -82,22 +88,22 @@ export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
-    <div className="flex h-screen bg-[#0a0f0a]">
-      {/* Sidebar — desktop */}
-      <aside className="hidden md:flex flex-col w-56 bg-[#050805] text-white shrink-0 border-r border-amber-500/22">
+    <div className="flex h-screen">
+      {/* Sidebar — desktop: backdrop-blur + HSST gradient header */}
+      <aside className="hidden md:flex flex-col w-56 bg-[#0f1f0f]/80 backdrop-blur-[20px] text-white shrink-0 border-r border-[#00ff41]/15">
         <SidebarContent />
       </aside>
 
       {/* Mobile top bar */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 py-2.5 bg-[#050805] border-b border-amber-500/15">
+      <div className="md:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 py-2.5 bg-[#0f1f0f]/90 backdrop-blur-[20px] border-b border-[#00ff41]/15">
         <div className="flex items-center gap-2.5">
           <HSSLogo size={30} />
           <div>
-            <p className="text-[10px] font-bold text-amber-400 tracking-widest uppercase leading-none">HSST</p>
-            <p className="text-[10px] text-white/60 leading-none mt-0.5">Platform</p>
+            <p className="text-[10px] font-bold text-[#00ff41] tracking-widest uppercase leading-none">HSST</p>
+            <p className="text-[10px] text-[#e0ffe0]/50 leading-none mt-0.5">Platform</p>
           </div>
         </div>
-        <button onClick={() => setMobileOpen(true)} className="p-1.5 text-white/60 hover:text-white">
+        <button onClick={() => setMobileOpen(true)} className="p-1.5 text-[#e0ffe0]/60 hover:text-[#e0ffe0]">
           <Menu size={20} />
         </button>
       </div>
@@ -106,10 +112,10 @@ export default function Layout() {
       {mobileOpen && (
         <div className="md:hidden fixed inset-0 z-40 flex">
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-          <aside className="relative flex flex-col w-60 bg-[#050805] text-white border-r border-amber-500/15">
+          <aside className="relative flex flex-col w-60 bg-[#0f1f0f]/90 backdrop-blur-[20px] text-white border-r border-[#00ff41]/15">
             <button
               onClick={() => setMobileOpen(false)}
-              className="absolute top-3 right-3 text-white/60 hover:text-white p-1"
+              className="absolute top-3 right-3 text-[#e0ffe0]/60 hover:text-[#e0ffe0] p-1"
             >
               <X size={18} />
             </button>

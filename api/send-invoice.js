@@ -7,10 +7,8 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const stripeKey = process.env.STRIPE_SECRET_KEY;
-  const resendKey = process.env.RESEND_API_KEY;
 
   if (!stripeKey) return res.status(500).json({ error: 'STRIPE_SECRET_KEY not configured' });
-  if (!resendKey) return res.status(500).json({ error: 'RESEND_API_KEY not configured' });
 
   const { invoice } = req.body || {};
   if (!invoice) return res.status(400).json({ error: 'Invoice data required' });
@@ -230,33 +228,6 @@ module.exports = async (req, res) => {
 </body>
 </html>`;
 
-  // ── 3. Send via Resend ─────────────────────────────────────────────────────────
-  const fromEmail = process.env.INVOICE_FROM_EMAIL || 'onboarding@resend.dev';
-
-  try {
-    const emailRes = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: `Hinrichs Specialty Services <${fromEmail}>`,
-        to:   clientEmail,
-        subject: `Invoice ${invoiceNumber} — ${fmt(total)} Due`,
-        html: emailHtml,
-      }),
-    });
-
-    if (!emailRes.ok) {
-      const errText = await emailRes.text();
-      console.error('[send-invoice] Resend error:', errText);
-      return res.status(502).json({ error: 'Failed to send email', details: errText });
-    }
-
-    return res.json({ success: true, sessionUrl });
-  } catch (err) {
-    console.error('[send-invoice] Email error:', err);
-    return res.status(502).json({ error: 'Email send failed', details: err.message });
-  }
+  // ── 3. Return HTML + payment link for manual emailing ────────────────────────
+  return res.json({ success: true, sessionUrl, emailHtml });
 };

@@ -8,7 +8,8 @@ import NotConfigured from '../components/NotConfigured'
 import logo from '../assets/logo.png'
 import {
   FileText, Plus, X, Loader2, Check, Trash2, Edit2,
-  DollarSign, ChevronRight, Printer, Package, Send, CheckCircle, AlertCircle
+  DollarSign, ChevronRight, Printer, Package, Send, CheckCircle, AlertCircle,
+  Copy, ExternalLink, Mail
 } from 'lucide-react'
 
 // ─── Rate Card Services ────────────────────────────────────────────────────────
@@ -817,10 +818,99 @@ function InvoiceModal({ invoice, nextNumber, onClose, onSaved }) {
   )
 }
 
+// ─── Email Preview Modal ─────────────────────────────────────────────────────
+function EmailPreviewModal({ preview, onClose, onMarkSent, showToast }) {
+  const [copied, setCopied] = useState(false)
+  const iframeRef = useRef(null)
+
+  async function copyHtml() {
+    try {
+      await navigator.clipboard.writeText(preview.html)
+      setCopied(true)
+      showToast('HTML copied to clipboard', 'success')
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      showToast('Failed to copy — try selecting manually', 'error')
+    }
+  }
+
+  function openMailto() {
+    const subject = encodeURIComponent(`Invoice ${preview.invoiceNumber}`)
+    const body = encodeURIComponent(`Hi,\n\nPlease find your invoice below. You can pay online here:\n${preview.sessionUrl}\n\nThank you,\nHinrichs Specialty Services`)
+    window.open(`mailto:${preview.clientEmail}?subject=${subject}&body=${body}`, '_blank')
+  }
+
+  return (
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <div className="bg-[#0f1f0f] border border-white/15 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/15">
+          <div>
+            <h2 className="text-lg font-bold text-white">Invoice Email Ready</h2>
+            <p className="text-sm text-white/55 mt-0.5">Copy the HTML below and paste it into your email client</p>
+          </div>
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/8 text-white/60 hover:text-white transition-colors">
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Preview */}
+        <div className="flex-1 overflow-hidden p-4">
+          <iframe
+            ref={iframeRef}
+            srcDoc={preview.html}
+            title="Invoice email preview"
+            className="w-full h-full rounded-xl border border-white/10 bg-white"
+            style={{ minHeight: '400px' }}
+            sandbox="allow-same-origin"
+          />
+        </div>
+
+        {/* Actions */}
+        <div className="px-6 py-4 border-t border-white/15 flex flex-wrap gap-3">
+          <button
+            onClick={copyHtml}
+            className="flex items-center gap-2 btn-green px-4 py-2 rounded-lg text-sm font-medium"
+          >
+            {copied ? <Check size={15} /> : <Copy size={15} />}
+            {copied ? 'Copied!' : 'Copy HTML'}
+          </button>
+
+          <a
+            href={preview.sessionUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 bg-white/5 hover:bg-white/8 border border-white/22 text-white/70 hover:text-white px-4 py-2 rounded-lg text-sm font-medium transition-all"
+          >
+            <ExternalLink size={15} />
+            Payment Link
+          </a>
+
+          <button
+            onClick={openMailto}
+            className="flex items-center gap-2 bg-white/5 hover:bg-white/8 border border-white/22 text-white/70 hover:text-white px-4 py-2 rounded-lg text-sm font-medium transition-all"
+          >
+            <Mail size={15} />
+            Open in Mail App
+          </button>
+
+          <button
+            onClick={onMarkSent}
+            className="flex items-center gap-2 bg-white/5 hover:bg-white/8 border border-white/22 text-white/70 hover:text-white px-4 py-2 rounded-lg text-sm font-medium transition-all ml-auto"
+          >
+            <CheckCircle size={15} />
+            Mark as Sent
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ─── Invoice Detail Panel ────────────────────────────────────────────────────
 function InvoicePanel({ invoice, onClose, onEdit, onDelete, onStatusChange, onSend, sending }) {
   return (
-    <div className="flex flex-col h-full border-l border-white/15 bg-[#050a05]">
+    <div className="flex flex-col h-full border-l border-white/15 bg-[#0f1f0f]">
       <div className="flex items-start justify-between px-5 py-4 border-b border-white/15">
         <div>
           <p className="text-xs text-white/55 mb-1">{invoice.invoiceNumber}</p>
@@ -888,7 +978,7 @@ function InvoicePanel({ invoice, onClose, onEdit, onDelete, onStatusChange, onSe
           className="w-full flex items-center justify-center gap-2 btn-green px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-          {sending ? 'Sending...' : 'Send Invoice'}
+          {sending ? 'Generating...' : 'Generate Invoice Email'}
         </button>
 
         {!invoice.clientEmail && (
@@ -918,6 +1008,7 @@ export default function InvoicesPage() {
   const [showCatalog, setShowCatalog]       = useState(false)
   const [sendingId, setSendingId]           = useState(null)
   const [toast, setToast]                   = useState(null)
+  const [emailPreview, setEmailPreview]     = useState(null) // { html, sessionUrl, clientEmail, invoiceNumber }
 
   useEffect(() => {
     if (!isFirebaseConfigured) { setLoading(false); return }
@@ -948,12 +1039,15 @@ export default function InvoicesPage() {
         body: JSON.stringify({ invoice: inv }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to send invoice')
+      if (!res.ok) throw new Error(data.error || 'Failed to generate invoice email')
 
-      // Mark invoice as sent in Firestore
-      await updateDoc(doc(db, 'invoices', inv.id), { status: 'sent', updatedAt: serverTimestamp() })
-
-      showToast(`Invoice sent to ${inv.clientEmail}`, 'success')
+      setEmailPreview({
+        html: data.emailHtml,
+        sessionUrl: data.sessionUrl,
+        clientEmail: inv.clientEmail,
+        invoiceNumber: inv.invoiceNumber,
+        invoiceId: inv.id,
+      })
     } catch (err) {
       showToast(err.message, 'error')
     } finally {
@@ -1110,6 +1204,19 @@ export default function InvoicesPage() {
 
       {showCatalog && (
         <ServiceCatalogModal onClose={() => setShowCatalog(false)} />
+      )}
+
+      {emailPreview && (
+        <EmailPreviewModal
+          preview={emailPreview}
+          onClose={() => setEmailPreview(null)}
+          onMarkSent={async () => {
+            await updateDoc(doc(db, 'invoices', emailPreview.invoiceId), { status: 'sent', updatedAt: serverTimestamp() })
+            showToast('Invoice marked as sent', 'success')
+            setEmailPreview(null)
+          }}
+          showToast={showToast}
+        />
       )}
     </div>
   )
