@@ -1,16 +1,137 @@
+const ADMIN_EMAIL = 'bhinrichs1380@gmail.com';
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function parseAmount(value) {
+  const amount = Number.parseFloat(value);
+  return Number.isFinite(amount) ? amount : 0;
+}
+
+function formatMoneyLabel(value) {
+  return parseAmount(value).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+}
+
+function getItemAmount(item) {
+  const rate = parseAmount(item?.rate);
+
+  if (item?.isHourly) {
+    const hours = parseAmount(item?.hours);
+    const minutes = parseAmount(item?.minutes);
+    return (hours + minutes / 60) * rate;
+  }
+
+  return parseAmount(item?.qty || 1) * rate;
+}
+
+function getItemBreakdown(item) {
+  if (item?.isHourly) {
+    const hours = parseAmount(item?.hours);
+    const minutes = parseAmount(item?.minutes);
+    const parts = [];
+
+    if (hours) parts.push(`${hours}h`);
+    if (minutes) parts.push(`${minutes}m`);
+    if (!parts.length) parts.push('0h');
+
+    return `${parts.join(' ')} @ ${formatMoneyLabel(item?.rate)}/hr`;
+  }
+
+  return `${parseAmount(item?.qty || 1)} x ${formatMoneyLabel(item?.rate)}`;
+}
+
+function buildCheckoutLineItems(invoice) {
+  const invoiceNumber = String(invoice?.invoiceNumber || '').trim();
+  const clientName = String(invoice?.clientName || '').trim();
+  const items = Array.isArray(invoice?.items) ? invoice.items : [];
+  const lineItems = [];
+
+  for (const item of items) {
+    const unitAmount = Math.round(getItemAmount(item) * 100);
+    if (unitAmount <= 0) continue;
+
+    const detailParts = [getItemBreakdown(item)];
+    const dueDate = invoice?.dueDate || invoice?.issueDate;
+    if (dueDate) detailParts.push(`Due: ${dueDate}`);
+
+    lineItems.push({
+      name: String(item?.description || 'Invoice item').trim() || 'Invoice item',
+      description: detailParts.join(' • '),
+      unitAmount,
+    });
+  }
+
+  const taxAmount = Math.round(parseAmount(invoice?.tax) * 100);
+  if (taxAmount > 0) {
+    const taxLabel = parseAmount(invoice?.taxPct) > 0
+      ? `Sales tax (${parseAmount(invoice.taxPct)}%)`
+      : 'Sales tax';
+
+    lineItems.push({
+      name: taxLabel,
+      description: invoiceNumber ? `Invoice ${invoiceNumber}` : 'Invoice tax',
+      unitAmount: taxAmount,
+    });
+  }
+
+  if (lineItems.length > 0) return lineItems;
+
+  return [{
+    name: invoiceNumber
+      ? `Invoice ${invoiceNumber} - Hinrichs Specialty Services`
+      : 'Custom invoice - Hinrichs Specialty Services',
+    description: clientName || 'Custom payment request',
+    unitAmount: Math.round(parseAmount(invoice?.total) * 100),
+  }];
+}
+
+async function verifyAdmin(req) {
+  const apiKey = process.env.FIREBASE_WEB_API_KEY || process.env.VITE_FIREBASE_API_KEY;
+  const authHeader = req.headers.authorization || '';
+  const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+
+  if (!apiKey) return { ok: true, warning: 'Firebase API key not configured; admin verification skipped' };
+  if (!idToken) return { ok: false, status: 401, error: 'Missing admin authorization' };
+
+  const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${apiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken }),
+  });
+
+  if (!response.ok) return { ok: false, status: 401, error: 'Invalid admin authorization' };
+
+  const data = await response.json();
+  const user = data.users?.[0];
+  if (user?.email !== ADMIN_EMAIL) return { ok: false, status: 403, error: 'Admin access required' };
+
+  return { ok: true };
+}
+
 module.exports = async (req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
+  res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+  const admin = await verifyAdmin(req);
+  if (!admin.ok) return res.status(admin.status).json({ error: admin.error });
 
   const stripeKey = process.env.STRIPE_SECRET_KEY;
 
   if (!stripeKey) return res.status(500).json({ error: 'STRIPE_SECRET_KEY not configured' });
 
-  const { invoice } = req.body || {};
+  const { invoice, deliveryMode = 'email' } = req.body || {};
+  const shouldEmailInvoice = deliveryMode !== 'link';
   if (!invoice) return res.status(400).json({ error: 'Invoice data required' });
 
   const {
@@ -19,29 +140,36 @@ module.exports = async (req, res) => {
     dueDate, issueDate, notes,
   } = invoice;
 
-  if (!clientEmail) return res.status(400).json({ error: 'Client email is required to send an invoice' });
   if (!total || total <= 0) return res.status(400).json({ error: 'Invoice total must be greater than $0' });
 
   // ── 1. Create Stripe Checkout Session ─────────────────────────────────────────
   const successUrl = process.env.PAYMENT_SUCCESS_URL || 'https://hinrichsspecialtyservices.com/?payment=success';
   const cancelUrl  = process.env.PAYMENT_CANCEL_URL  || 'https://hinrichsspecialtyservices.com/';
 
-  const stripeParams = new URLSearchParams({
-    'payment_method_types[]':                              'card',
-    'line_items[0][price_data][currency]':                 'usd',
-    'line_items[0][price_data][product_data][name]':       `Invoice ${invoiceNumber} — Hinrichs Specialty Services`,
-    'line_items[0][price_data][product_data][description]': `${clientName} · Due: ${dueDate || issueDate || 'On Receipt'}`,
-    'line_items[0][price_data][unit_amount]':              String(Math.round(total * 100)),
-    'line_items[0][quantity]':                             '1',
-    'mode':                                                'payment',
-    'success_url':                                         successUrl,
-    'cancel_url':                                          cancelUrl,
-    'customer_email':                                      clientEmail,
-    'metadata[invoiceNumber]':                             invoiceNumber || '',
-    'metadata[clientName]':                                clientName || '',
+  const stripeParams = new URLSearchParams();
+  stripeParams.set('payment_method_types[]', 'card');
+  stripeParams.set('mode', 'payment');
+  stripeParams.set('success_url', successUrl);
+  stripeParams.set('cancel_url', cancelUrl);
+  stripeParams.set('invoice_creation[enabled]', 'true');
+  stripeParams.set('metadata[invoiceNumber]', invoiceNumber || '');
+  stripeParams.set('metadata[clientName]', clientName || '');
+
+  if (clientEmail) {
+    stripeParams.set('customer_email', clientEmail);
+    stripeParams.set('metadata[clientEmail]', clientEmail);
+  }
+
+  buildCheckoutLineItems(invoice).forEach((lineItem, index) => {
+    stripeParams.set(`line_items[${index}][price_data][currency]`, 'usd');
+    stripeParams.set(`line_items[${index}][price_data][product_data][name]`, lineItem.name);
+    stripeParams.set(`line_items[${index}][price_data][product_data][description]`, lineItem.description);
+    stripeParams.set(`line_items[${index}][price_data][unit_amount]`, String(lineItem.unitAmount));
+    stripeParams.set(`line_items[${index}][quantity]`, '1');
   });
 
   let sessionUrl;
+  let sessionId;
   try {
     const stripeRes = await fetch('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
@@ -60,6 +188,7 @@ module.exports = async (req, res) => {
 
     const session = await stripeRes.json();
     sessionUrl = session.url;
+    sessionId = session.id;
   } catch (err) {
     console.error('[send-invoice] Stripe fetch error:', err);
     return res.status(502).json({ error: 'Could not connect to Stripe' });
@@ -89,10 +218,10 @@ module.exports = async (req, res) => {
     return `
       <tr>
         <td style="padding:11px 16px;border-bottom:1px solid #f1f5f9;color:#334155;font-size:14px;line-height:1.4">
-          ${item.description || ''}
+          ${escapeHtml(item.description)}
         </td>
         <td style="padding:11px 16px;border-bottom:1px solid #f1f5f9;color:#64748b;font-size:13px;text-align:right;white-space:nowrap">
-          ${qtyDisplay} &times; ${rateDisplay}
+          ${escapeHtml(qtyDisplay)} &times; ${escapeHtml(rateDisplay)}
         </td>
         <td style="padding:11px 16px;border-bottom:1px solid #f1f5f9;font-size:14px;font-weight:600;color:#0f172a;text-align:right;white-space:nowrap">
           ${fmt(amount)}
@@ -111,7 +240,7 @@ module.exports = async (req, res) => {
     ? `<tr><td colspan="3" style="padding:0 0 24px">
         <div style="background:#f8fafc;border-radius:10px;padding:16px 20px;border-left:3px solid #e2e8f0">
           <p style="margin:0 0 5px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#94a3b8">Notes / Terms</p>
-          <p style="margin:0;font-size:13px;color:#475569;line-height:1.6">${notes}</p>
+          <p style="margin:0;font-size:13px;color:#475569;line-height:1.6">${escapeHtml(notes)}</p>
         </div>
        </td></tr>`
     : '';
@@ -121,7 +250,7 @@ module.exports = async (req, res) => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Invoice ${invoiceNumber}</title>
+  <title>Invoice ${escapeHtml(invoiceNumber)}</title>
 </head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
 
@@ -144,11 +273,11 @@ module.exports = async (req, res) => {
               <tr>
                 <td>
                   <p style="margin:0;font-size:22px;font-weight:800;color:#ffffff;letter-spacing:1px">INVOICE</p>
-                  <p style="margin:3px 0 0;font-size:13px;color:#fffbeb;opacity:0.9">${invoiceNumber}</p>
+                  <p style="margin:3px 0 0;font-size:13px;color:#fffbeb;opacity:0.9">${escapeHtml(invoiceNumber)}</p>
                 </td>
                 <td align="right">
                   <p style="margin:0;font-size:12px;color:#fef3c7;text-transform:uppercase;letter-spacing:0.5px">Due Date</p>
-                  <p style="margin:4px 0 0;font-size:15px;font-weight:700;color:#ffffff">${dueDate || 'On Receipt'}</p>
+                  <p style="margin:4px 0 0;font-size:15px;font-weight:700;color:#ffffff">${escapeHtml(dueDate || 'On Receipt')}</p>
                 </td>
               </tr>
             </table>
@@ -159,9 +288,9 @@ module.exports = async (req, res) => {
         <tr>
           <td style="padding:28px 40px 20px">
             <p style="margin:0 0 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#94a3b8">Bill To</p>
-            <p style="margin:0;font-size:20px;font-weight:700;color:#0f172a">${clientName}</p>
-            <p style="margin:4px 0 0;font-size:14px;color:#64748b">${clientEmail}</p>
-            ${issueDate ? `<p style="margin:6px 0 0;font-size:12px;color:#94a3b8">Issued: ${issueDate}</p>` : ''}
+            <p style="margin:0;font-size:20px;font-weight:700;color:#0f172a">${escapeHtml(clientName)}</p>
+            <p style="margin:4px 0 0;font-size:14px;color:#64748b">${escapeHtml(clientEmail)}</p>
+            ${issueDate ? `<p style="margin:6px 0 0;font-size:12px;color:#94a3b8">Issued: ${escapeHtml(issueDate)}</p>` : ''}
           </td>
         </tr>
 
@@ -200,7 +329,7 @@ module.exports = async (req, res) => {
         <!-- ── Pay Button ── -->
         <tr>
           <td style="padding:32px 40px;text-align:center">
-            <a href="${sessionUrl}"
+            <a href="${escapeHtml(sessionUrl)}"
                style="display:inline-block;background:linear-gradient(135deg,#f59e0b,#d97706);color:#ffffff;font-size:18px;font-weight:800;padding:18px 52px;border-radius:12px;text-decoration:none;letter-spacing:0.2px">
               Pay Invoice ${fmt(total)} &rarr;
             </a>
@@ -228,6 +357,15 @@ module.exports = async (req, res) => {
 </body>
 </html>`;
 
-  // ── 3. Return HTML + payment link for manual emailing ────────────────────────
-  return res.json({ success: true, sessionUrl, emailHtml });
+  if (!shouldEmailInvoice) {
+    return res.json({ success: true, sessionUrl, sessionId });
+  }
+
+  return res.json({
+    success: true,
+    sessionUrl,
+    sessionId,
+    emailHtml,
+    warning: 'Copy the HTML and payment link to send the invoice manually',
+  });
 };

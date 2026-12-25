@@ -5,7 +5,7 @@ module.exports = async (req, res) => {
 
   const { surveyTitle, surveyId, submittedAt, response } = req.body || {};
 
-  // Log to console regardless (visible in Vercel function logs)
+  // Log to console regardless (visible in Firebase function logs)
   console.log(`[Survey Notification] New response for "${surveyTitle}" (${surveyId}) at ${submittedAt}`);
 
   const apiKey = process.env.RESEND_API_KEY;

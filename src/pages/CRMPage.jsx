@@ -1,23 +1,28 @@
+import { Link } from 'react-router-dom'
+import { saveRecord, archiveRecord } from '../records'
+import { useDialog } from '../components/Dialog'
 import { useEffect, useState, useRef } from 'react'
 import {
   collection, getDocs, addDoc, updateDoc, deleteDoc,
-  doc, serverTimestamp, query, orderBy, onSnapshot
+  doc, serverTimestamp, query, orderBy, onSnapshot, where, limit
 } from 'firebase/firestore'
 import { db, isFirebaseConfigured } from '../firebase'
+import { createPaymentRecord, archivePaymentRecord } from '../payment-service'
+import { PAYMENT_METHODS, paymentMethodLabel } from '../payment-utils'
 import NotConfigured from '../components/NotConfigured'
 import {
   Users, Plus, Search, X, Phone, Mail, Building2,
   StickyNote, PhoneCall, MessageSquare, Calendar,
-  Trash2, Edit2, ChevronRight, Loader2, Check
+  Trash2, Edit2, ChevronRight, Loader2, Check, CircleDollarSign
 } from 'lucide-react'
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 const STATUSES = [
   { value: 'all',      label: 'All',      color: '' },
-  { value: 'lead',     label: 'Lead',     color: 'bg-blue-500/15 text-blue-400 border-blue-500/25' },
-  { value: 'client',   label: 'Client',   color: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25' },
-  { value: 'prospect', label: 'Prospect', color: 'bg-amber-500/15 text-amber-400 border-amber-500/25' },
-  { value: 'inactive', label: 'Inactive', color: 'bg-white/8 text-white/60 border-white/22' },
+  { value: 'lead',     label: 'Lead',     color: 'bg-blue-50 text-blue-600 border-blue-200' },
+  { value: 'client',   label: 'Client',   color: 'bg-emerald-50 text-emerald-600 border-emerald-200' },
+  { value: 'prospect', label: 'Prospect', color: 'bg-amber-50 text-amber-600 border-amber-200' },
+  { value: 'inactive', label: 'Inactive', color: 'bg-slate-100 text-slate-500 border-slate-200' },
 ]
 
 const NOTE_TYPES = [
@@ -26,6 +31,7 @@ const NOTE_TYPES = [
   { value: 'email',   label: 'Email',   icon: MessageSquare },
   { value: 'meeting', label: 'Meeting', icon: Calendar },
 ]
+
 
 function statusBadge(status) {
   const s = STATUSES.find(x => x.value === status)
@@ -39,6 +45,7 @@ function statusBadge(status) {
 
 // ─── Contact Form Modal ───────────────────────────────────────────────────────
 function ContactModal({ contact, onClose, onSaved }) {
+  useDialog(onClose)
   const [form, setForm] = useState({
     firstName: contact?.firstName || '',
     lastName:  contact?.lastName  || '',
@@ -60,65 +67,56 @@ function ContactModal({ contact, onClose, onSaved }) {
     setSaving(true)
     setError('')
     try {
-      if (contact?.id) {
-        await updateDoc(doc(db, 'contacts', contact.id), {
-          ...form, updatedAt: serverTimestamp()
-        })
-      } else {
-        await addDoc(collection(db, 'contacts'), {
-          ...form, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
-        })
-      }
+      await saveRecord('contacts', { ...contact, ...form }, contact)
       onSaved()
       onClose()
-    } catch { setError('Failed to save. Check Firebase connection.') }
+    } catch (error) { setError(error.message || 'Failed to save. Please retry.') }
     finally { setSaving(false) }
   }
 
   const inputCls = 'input-dark w-full rounded-lg px-3 py-2 text-sm'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="rounded-2xl shadow-2xl w-full max-w-lg border border-amber-500/20"
-           style={{ background: 'linear-gradient(135deg,#0a140a 0%,#050a05 100%)' }}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/22">
-          <h2 className="font-semibold text-white">{contact ? 'Edit Contact' : 'Add Contact'}</h2>
-          <button onClick={onClose} className="text-white/60 hover:text-white"><X size={20} /></button>
+    <div role="dialog" aria-modal="true" aria-label="Contact editor" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto border border-slate-200">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+          <h2 className="font-semibold text-slate-800">{contact ? 'Edit Contact' : 'Add Contact'}</h2>
+          <button aria-label="Close contact editor" onClick={onClose} className="min-h-11 min-w-11 text-slate-400 hover:text-slate-600"><X size={20} /></button>
         </div>
 
         <div className="px-6 py-5 space-y-3">
-          {error && <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/25 rounded-lg px-3 py-2">{error}</p>}
+          {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-white/75 mb-1">First Name *</label>
-              <input className={inputCls} value={form.firstName} onChange={e => set('firstName', e.target.value)} />
+              <label htmlFor="contact-firstName" className="block text-xs text-slate-500 mb-1">First Name *</label>
+              <input id="contact-firstName" className={inputCls} value={form.firstName} onChange={e => set('firstName', e.target.value)} />
             </div>
             <div>
-              <label className="block text-xs text-white/75 mb-1">Last Name *</label>
-              <input className={inputCls} value={form.lastName} onChange={e => set('lastName', e.target.value)} />
+              <label htmlFor="contact-lastName" className="block text-xs text-slate-500 mb-1">Last Name *</label>
+              <input id="contact-lastName" className={inputCls} value={form.lastName} onChange={e => set('lastName', e.target.value)} />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs text-white/75 mb-1">Email</label>
-            <input type="email" className={inputCls} value={form.email} onChange={e => set('email', e.target.value)} />
+            <label htmlFor="contact-email" className="block text-xs text-slate-500 mb-1">Email</label>
+            <input type="email" id="contact-email" className={inputCls} value={form.email} onChange={e => set('email', e.target.value)} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-white/75 mb-1">Phone</label>
-              <input className={inputCls} value={form.phone} onChange={e => set('phone', e.target.value)} />
+              <label htmlFor="contact-phone" className="block text-xs text-slate-500 mb-1">Phone</label>
+              <input id="contact-phone" className={inputCls} value={form.phone} onChange={e => set('phone', e.target.value)} />
             </div>
             <div>
-              <label className="block text-xs text-white/75 mb-1">Company</label>
-              <input className={inputCls} value={form.company} onChange={e => set('company', e.target.value)} />
+              <label htmlFor="contact-company" className="block text-xs text-slate-500 mb-1">Company</label>
+              <input id="contact-company" className={inputCls} value={form.company} onChange={e => set('company', e.target.value)} />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs text-white/75 mb-1">Status</label>
-            <select
+            <label htmlFor="contact-status" className="block text-xs text-slate-500 mb-1">Status</label>
+            <select id="contact-status"
               className={`${inputCls} cursor-pointer`}
               value={form.status}
               onChange={e => set('status', e.target.value)}
@@ -130,12 +128,12 @@ function ContactModal({ contact, onClose, onSaved }) {
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t border-white/22 flex justify-end gap-3">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-white/70 hover:text-white transition-colors">Cancel</button>
+        <div className="px-6 py-4 border-t border-slate-200 flex justify-end gap-3">
+          <button onClick={onClose} className="px-4 py-2 text-sm text-slate-500 hover:text-slate-700 transition-colors">Cancel</button>
           <button
             onClick={save}
             disabled={saving}
-            className="btn-green flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
+            className="btn-green flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium"
           >
             {saving ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
             {saving ? 'Saving...' : 'Save Contact'}
@@ -149,10 +147,21 @@ function ContactModal({ contact, onClose, onSaved }) {
 // ─── Contact Detail Panel ─────────────────────────────────────────────────────
 function ContactPanel({ contact, onClose, onEdit, onDelete }) {
   const [notes, setNotes]         = useState([])
+  const [payments, setPayments]   = useState([])
   const [noteText, setNoteText]   = useState('')
   const [noteType, setNoteType]   = useState('note')
   const [addingNote, setAddingNote] = useState(false)
   const [loadingNotes, setLoadingNotes] = useState(true)
+  const [showPaymentForm, setShowPaymentForm] = useState(false)
+  const [addingPayment, setAddingPayment] = useState(false)
+  const [paymentError, setPaymentError] = useState('')
+  const [paymentForm, setPaymentForm] = useState({
+    amount: '',
+    paymentDate: new Date().toISOString().slice(0, 10),
+    method: 'venmo',
+    reference: '',
+    notes: '',
+  })
 
   useEffect(() => {
     if (!contact?.id) return
@@ -161,25 +170,79 @@ function ContactPanel({ contact, onClose, onEdit, onDelete }) {
     const unsub = onSnapshot(q, snap => {
       setNotes(snap.docs.map(d => ({ id: d.id, ...d.data() })))
       setLoadingNotes(false)
-    })
+    }, () => { setLoadingNotes(false); setPaymentError("Notes could not load. Reopen the client to retry.") })
     return unsub
+  }, [contact?.id])
+
+  useEffect(() => {
+    if (!contact?.id) return
+    const q = query(collection(db, 'payments'), where('contactId', '==', contact.id))
+    return onSnapshot(q, snap => {
+      setPayments(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.paymentDate || '').localeCompare(String(a.paymentDate || ''))))
+    }, () => setPaymentError('Payments could not load. Reopen the client to retry.'))
   }, [contact?.id])
 
   async function addNote() {
     if (!noteText.trim()) return
     setAddingNote(true)
-    await addDoc(collection(db, 'contacts', contact.id, 'notes'), {
-      content: noteText.trim(),
-      type: noteType,
-      createdAt: serverTimestamp(),
-    })
+    try { await saveRecord('notes', { contactId: contact.id, content: noteText.trim(), type: noteType }) } catch (error) { setPaymentError(error.message); setAddingNote(false); return }
     setNoteText('')
     setAddingNote(false)
   }
 
   async function deleteNote(noteId) {
-    await deleteDoc(doc(db, 'contacts', contact.id, 'notes', noteId))
+    const note = notes.find(n => n.id === noteId)
+    if (note) try { await archiveRecord('notes', note, contact.id) } catch (error) { setPaymentError(error.message) }
   }
+
+  async function addPayment() {
+    const amount = Number(paymentForm.amount)
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setPaymentError('Enter a payment amount greater than $0.')
+      return
+    }
+    if (!paymentForm.paymentDate) {
+      setPaymentError('Choose the date the payment was received.')
+      return
+    }
+
+    setAddingPayment(true)
+    setPaymentError('')
+    try {
+      await createPaymentRecord({
+        contactId: contact.id,
+        contactName: [contact.firstName, contact.lastName].filter(Boolean).join(' ') || contact.company || 'Client',
+        invoiceId: '',
+        amount: Math.round(amount * 100) / 100,
+        paymentDate: paymentForm.paymentDate,
+        method: paymentForm.method,
+        reference: paymentForm.reference.trim(),
+        notes: paymentForm.notes.trim(),
+        status: 'received',
+      })
+      setPaymentForm({
+        amount: '',
+        paymentDate: new Date().toISOString().slice(0, 10),
+        method: 'venmo',
+        reference: '',
+        notes: '',
+      })
+      setShowPaymentForm(false)
+    } catch (error) {
+      setPaymentError(error.message || 'Failed to save the payment. Please retry.')
+    } finally {
+      setAddingPayment(false)
+    }
+  }
+
+  async function deletePayment(paymentId) {
+    const payment = payments.find(p => p.id === paymentId)
+    if (!payment || !confirm('Archive this payment? Its financial effect will be preserved.')) return
+    try { await archivePaymentRecord(payment) } catch (error) { setPaymentError(error.message) }
+  }
+
+  const totalPaid = payments.filter(payment => payment.status === 'received').reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
+  const inputCls = 'input-dark w-full rounded-lg px-3 py-2 text-sm'
 
   const NoteIcon = ({ type }) => {
     const t = NOTE_TYPES.find(n => n.value === type)
@@ -188,46 +251,47 @@ function ContactPanel({ contact, onClose, onEdit, onDelete }) {
   }
 
   const noteTypeColor = type => ({
-    note:    'text-amber-400',
-    call:    'text-blue-400',
-    email:   'text-purple-400',
-    meeting: 'text-emerald-400',
-  }[type] || 'text-white/60')
+    note:    'text-amber-500',
+    call:    'text-blue-500',
+    email:   'text-purple-500',
+    meeting: 'text-emerald-500',
+  }[type] || 'text-slate-400')
 
   return (
-    <div className="flex flex-col h-full border-l border-white/15 bg-[#0f1f0f]">
+    <div className="flex flex-col h-full border-l border-slate-200 bg-white">
       {/* Header */}
-      <div className="flex items-start justify-between px-5 py-4 border-b border-white/15">
+      <div className="flex items-start justify-between px-5 py-4 border-b border-slate-200">
         <div>
-          <h3 className="font-semibold text-white text-lg">
+          <h3 className="font-semibold text-slate-800 text-lg">
             {contact.firstName} {contact.lastName}
           </h3>
-          {contact.company && <p className="text-sm text-white/65 mt-0.5">{contact.company}</p>}
+          {contact.company && <p className="text-sm text-slate-500 mt-0.5">{contact.company}</p>}
           <div className="mt-2">{statusBadge(contact.status)}</div>
+          <Link className="inline-block py-3 font-semibold text-blue-700" to={`/clients/${contact.id}`}>Full client workspace →</Link>
         </div>
         <div className="flex items-center gap-1">
-          <button onClick={() => onEdit(contact)} className="p-1.5 rounded-lg hover:bg-white/8 text-white/60 hover:text-amber-400 transition-colors">
+          <button aria-label="Edit contact" onClick={() => onEdit(contact)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-blue-500 transition-colors">
             <Edit2 size={16} />
           </button>
-          <button onClick={() => onDelete(contact)} className="p-1.5 rounded-lg hover:bg-red-500/10 text-white/60 hover:text-red-400 transition-colors">
+          <button aria-label={contact.archivedAt ? "Restore contact" : "Archive contact"} onClick={() => onDelete(contact)} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors">
             <Trash2 size={16} />
           </button>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/8 text-white/60 hover:text-white transition-colors ml-1">
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors ml-1">
             <X size={16} />
           </button>
         </div>
       </div>
 
       {/* Contact info */}
-      <div className="px-5 py-3 border-b border-white/15 space-y-2">
+      <div className="px-5 py-3 border-b border-slate-200 space-y-2">
         {contact.email && (
-          <a href={`mailto:${contact.email}`} className="flex items-center gap-2 text-sm text-white/60 hover:text-amber-400 transition-colors">
+          <a href={`mailto:${contact.email}`} className="flex items-center gap-2 text-sm text-slate-500 hover:text-blue-500 transition-colors">
             <Mail size={14} className="shrink-0" />
             {contact.email}
           </a>
         )}
         {contact.phone && (
-          <a href={`tel:${contact.phone}`} className="flex items-center gap-2 text-sm text-white/60 hover:text-amber-400 transition-colors">
+          <a href={`tel:${contact.phone}`} className="flex items-center gap-2 text-sm text-slate-500 hover:text-blue-500 transition-colors">
             <Phone size={14} className="shrink-0" />
             {contact.phone}
           </a>
@@ -235,7 +299,7 @@ function ContactPanel({ contact, onClose, onEdit, onDelete }) {
       </div>
 
       {/* Add note */}
-      <div className="px-5 py-3 border-b border-white/15">
+      <div className="px-5 py-3 border-b border-slate-200">
         <div className="flex gap-2 mb-2">
           {NOTE_TYPES.map(t => {
             const Icon = t.icon
@@ -245,8 +309,8 @@ function ContactPanel({ contact, onClose, onEdit, onDelete }) {
                 onClick={() => setNoteType(t.value)}
                 className={`flex items-center gap-1 text-xs px-2 py-1 rounded-lg border transition-all ${
                   noteType === t.value
-                    ? 'bg-amber-500/15 border-amber-500/30 text-amber-400'
-                    : 'border-white/22 text-white/55 hover:text-white/80'
+                    ? 'bg-blue-50 border-blue-200 text-blue-600'
+                    : 'border-slate-200 text-slate-400 hover:text-slate-600'
                 }`}
               >
                 <Icon size={12} />
@@ -274,25 +338,100 @@ function ContactPanel({ contact, onClose, onEdit, onDelete }) {
         </div>
       </div>
 
+      {/* Payments */}
+      <div className="px-5 py-3 border-b border-slate-200">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-2">
+            <CircleDollarSign size={16} className="text-emerald-500" />
+            <h4 className="text-sm font-semibold text-slate-700">Payments</h4>
+            <span className="text-sm font-semibold text-emerald-600">{totalPaid.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}</span>
+          </div>
+          <button
+            onClick={() => { setPaymentError(''); setShowPaymentForm(value => !value) }}
+            className="text-xs btn-green px-2.5 py-1 rounded-lg flex items-center gap-1"
+          >
+            <Plus size={12} /> Log payment
+          </button>
+        </div>
+
+        {showPaymentForm && (
+          <div className="mt-3 p-3 rounded-xl bg-emerald-50/60 border border-emerald-100 space-y-2">
+            {paymentError && <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-2 py-1.5">{paymentError}</p>}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-xs text-slate-500 mb-1">Amount *</label>
+                <input type="number" min="0.01" step="0.01" className={inputCls} placeholder="0.00" value={paymentForm.amount} onChange={e => setPaymentForm(f => ({ ...f, amount: e.target.value }))} />
+              </div>
+              <div>
+                <label className="block text-xs text-slate-500 mb-1">Date received *</label>
+                <input type="date" className={inputCls} value={paymentForm.paymentDate} onChange={e => setPaymentForm(f => ({ ...f, paymentDate: e.target.value }))} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-xs text-slate-500 mb-1">Method *</label>
+                <select className={`${inputCls} cursor-pointer`} value={paymentForm.method} onChange={e => setPaymentForm(f => ({ ...f, method: e.target.value }))}>
+                  {PAYMENT_METHODS.filter(method => method.value !== 'stripe').map(method => <option key={method.value} value={method.value}>{method.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-slate-500 mb-1">Reference</label>
+                <input className={inputCls} placeholder="Check # or confirmation" value={paymentForm.reference} onChange={e => setPaymentForm(f => ({ ...f, reference: e.target.value }))} />
+              </div>
+            </div>
+            <input className={inputCls} placeholder="Notes (optional)" value={paymentForm.notes} onChange={e => setPaymentForm(f => ({ ...f, notes: e.target.value }))} />
+            <div className="flex justify-end gap-2 pt-1">
+              <button onClick={() => setShowPaymentForm(false)} className="px-3 py-1.5 text-xs text-slate-500">Cancel</button>
+              <button onClick={addPayment} disabled={addingPayment} className="btn-green px-3 py-1.5 rounded-lg text-xs flex items-center gap-1">
+                {addingPayment ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
+                {addingPayment ? 'Saving...' : 'Save payment'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {payments.length > 0 ? (
+          <div className="mt-2 space-y-1.5 max-h-36 overflow-y-auto">
+            {payments.map(payment => {
+              const method = paymentMethodLabel(payment.method)
+              return (
+                <div key={payment.id} className="group flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-100">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium text-slate-700">{method} · {payment.paymentDate}</p>
+                    {(payment.reference || payment.notes) && <p className="text-xs text-slate-400 truncate">{payment.reference || payment.notes}</p>}
+                  </div>
+                  <span className="text-sm font-semibold text-emerald-600">{Number(payment.amount || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' })}</span>
+                  <button onClick={() => deletePayment(payment.id)} className="min-h-11 min-w-11 text-slate-500 hover:text-red-600 shrink-0" aria-label="Archive payment">
+                    <X size={13} />
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="text-xs text-slate-400 mt-2">No payments logged yet.</p>
+        )}
+      </div>
+
       {/* Notes list */}
       <div className="flex-1 overflow-y-auto px-5 py-3 space-y-2">
         {loadingNotes ? (
-          <div className="flex justify-center py-6"><Loader2 size={20} className="animate-spin text-white/50" /></div>
+          <div className="flex justify-center py-6"><Loader2 size={20} className="animate-spin text-slate-300" /></div>
         ) : notes.length === 0 ? (
-          <p className="text-xs text-white/45 text-center py-6">No activity yet</p>
+          <p className="text-xs text-slate-300 text-center py-6">No activity yet</p>
         ) : (
-          notes.map(note => (
-            <div key={note.id} className="group flex gap-2 p-3 rounded-lg bg-white/3 border border-white/6 hover:border-white/22 transition-all">
+          notes.filter(note => !note.archivedAt).map(note => (
+            <div key={note.id} className="group flex gap-2 p-3 rounded-lg bg-slate-50 border border-slate-100 hover:border-slate-200 transition-all">
               <span className={`mt-0.5 shrink-0 ${noteTypeColor(note.type)}`}><NoteIcon type={note.type} /></span>
               <div className="flex-1 min-w-0">
-                <p className="text-sm text-white/80 leading-relaxed">{note.content}</p>
-                <p className="text-xs text-white/45 mt-1">
+                <p className="text-sm text-slate-600 leading-relaxed">{note.content}</p>
+                <p className="text-xs text-slate-400 mt-1">
                   {note.createdAt?.toDate?.()?.toLocaleString() ?? ''}
                 </p>
               </div>
               <button
-                onClick={() => deleteNote(note.id)}
-                className="opacity-0 group-hover:opacity-100 text-white/45 hover:text-red-400 transition-all shrink-0"
+                aria-label="Archive note" onClick={() => deleteNote(note.id)}
+                className="min-h-11 min-w-11 text-slate-500 hover:text-red-600 shrink-0"
               >
                 <X size={13} />
               </button>
@@ -306,6 +445,9 @@ function ContactPanel({ contact, onClose, onEdit, onDelete }) {
 
 // ─── Main CRM Page ────────────────────────────────────────────────────────────
 export default function CRMPage() {
+  const [recordLimit, setRecordLimit] = useState(100)
+  const [loadError, setLoadError] = useState('')
+  const [showArchived, setShowArchived] = useState(false)
   const [contacts, setContacts]           = useState([])
   const [loading, setLoading]             = useState(true)
   const [search, setSearch]               = useState('')
@@ -316,22 +458,22 @@ export default function CRMPage() {
 
   function loadContacts() {
     setLoading(true)
-    const q = query(collection(db, 'contacts'), orderBy('createdAt', 'desc'))
+    const q = query(collection(db, 'contacts'), limit(recordLimit))
     return onSnapshot(q, snap => {
       setContacts(snap.docs.map(d => ({ id: d.id, ...d.data() })))
       setLoading(false)
-    }, () => setLoading(false))
+    }, () => { setLoadError('Clients could not load. Refresh to retry.'); setLoading(false) })
   }
 
   useEffect(() => {
     if (!isFirebaseConfigured) { setLoading(false); return }
     const unsub = loadContacts()
     return unsub
-  }, [])
+  }, [recordLimit])
 
   async function deleteContact(contact) {
-    if (!confirm(`Delete ${contact.firstName} ${contact.lastName}? This cannot be undone.`)) return
-    await deleteDoc(doc(db, 'contacts', contact.id))
+    if (!confirm(`${contact.archivedAt ? 'Restore' : 'Archive'} ${contact.firstName} ${contact.lastName}? Linked records will be preserved.`)) return
+    try { await archiveRecord('contacts', contact) } catch (error) { setLoadError(error.message); return }
     if (selected?.id === contact.id) setSelected(null)
   }
 
@@ -345,9 +487,7 @@ export default function CRMPage() {
     setEditingContact(null)
   }
 
-  // When a contact is updated, refresh the selected panel data
   function onSaved() {
-    // onSnapshot handles the list — update selected if needed
     setEditingContact(null)
   }
 
@@ -355,7 +495,7 @@ export default function CRMPage() {
     const matchesFilter = filter === 'all' || c.status === filter
     const name = `${c.firstName} ${c.lastName} ${c.company || ''} ${c.email || ''}`.toLowerCase()
     const matchesSearch = name.includes(search.toLowerCase())
-    return matchesFilter && matchesSearch
+    return matchesFilter && matchesSearch && Boolean(c.archivedAt) === showArchived
   })
 
   if (!isFirebaseConfigured) return <NotConfigured feature="CRM" />
@@ -365,24 +505,28 @@ export default function CRMPage() {
       {/* Left pane */}
       <div className={`flex flex-col ${selected ? 'hidden md:flex md:w-1/2 lg:w-3/5' : 'flex-1'}`}>
         {/* Header */}
-        <div className="flex items-center justify-between px-4 md:px-8 pt-4 md:pt-8 pb-4 border-b border-white/15">
+        <div className="flex items-center justify-between px-4 md:px-8 pt-4 md:pt-8 pb-4 border-b border-slate-200">
           <div>
-            <h1 className="text-2xl font-bold text-white">CRM</h1>
-            <p className="text-white/70 text-sm mt-0.5">{contacts.length} contacts</p>
+            <h1 className="text-2xl font-bold text-slate-800">CRM</h1>
+            <p className="text-slate-500 text-sm mt-0.5">{contacts.length} loaded contacts</p>
           </div>
           <button
             onClick={() => { setEditingContact(null); setShowModal(true) }}
-            className="btn-green flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
+            className="btn-green flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium"
           >
             <Plus size={16} />
             Add Contact
           </button>
         </div>
 
+        <button className="py-3 text-blue-700" onClick={() => setRecordLimit(n => n + 100)}>Load more / retry clients</button>
+        {loadError && <p role="alert">{loadError}</p>}
+        <label className="px-4 py-2"><input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)} /> Show archived clients</label>
+        {selected && <Link className="px-4 py-3 font-bold text-blue-700" to={`/clients/${selected.id}`}>Open full client workspace →</Link>}
         {/* Search + filter */}
-        <div className="px-4 md:px-8 py-3 border-b border-white/15 space-y-3">
+        <div className="px-4 md:px-8 py-3 border-b border-slate-200 space-y-3">
           <div className="relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               className="input-dark w-full rounded-lg pl-9 pr-3 py-2 text-sm"
               placeholder="Search contacts..."
@@ -397,8 +541,8 @@ export default function CRMPage() {
                 onClick={() => setFilter(s.value)}
                 className={`text-xs px-3 py-1 rounded-lg border transition-all font-medium ${
                   filter === s.value
-                    ? 'bg-amber-500/15 border-amber-500/30 text-amber-400'
-                    : 'border-white/22 text-white/60 hover:text-white/85'
+                    ? 'bg-blue-50 border-blue-200 text-blue-600'
+                    : 'border-slate-200 text-slate-400 hover:text-slate-600'
                 }`}
               >
                 {s.label}
@@ -410,11 +554,11 @@ export default function CRMPage() {
         {/* Contact list */}
         <div className="flex-1 overflow-y-auto px-4 md:px-8 py-4">
           {loading ? (
-            <div className="flex justify-center py-16"><Loader2 size={28} className="animate-spin text-amber-400" /></div>
+            <div className="flex justify-center py-16"><Loader2 size={28} className="animate-spin text-blue-500" /></div>
           ) : filtered.length === 0 ? (
             <div className="text-center py-20">
-              <Users size={40} className="text-white/15 mx-auto mb-3" />
-              <p className="text-white/60 text-sm">
+              <Users size={40} className="text-slate-200 mx-auto mb-3" />
+              <p className="text-slate-400 text-sm">
                 {contacts.length === 0 ? 'No contacts yet. Add your first one.' : 'No contacts match your search.'}
               </p>
             </div>
@@ -426,27 +570,27 @@ export default function CRMPage() {
                   onClick={() => setSelected(c)}
                   className={`w-full text-left flex items-center gap-4 px-4 py-3 rounded-xl border transition-all ${
                     selected?.id === c.id
-                      ? 'bg-amber-500/10 border-amber-500/25 glow-green'
-                      : 'card-dark hover:border-white/15'
+                      ? 'bg-blue-50 border-blue-200 shadow-sm'
+                      : 'bg-white border-slate-100 hover:border-slate-200 hover:shadow-sm'
                   }`}
                 >
                   {/* Avatar */}
-                  <div className="w-10 h-10 rounded-full bg-amber-500/15 border border-amber-500/25 flex items-center justify-center shrink-0 text-amber-400 font-semibold text-sm">
+                  <div className="w-10 h-10 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center shrink-0 text-blue-600 font-semibold text-sm">
                     {c.firstName?.[0]}{c.lastName?.[0]}
                   </div>
                   {/* Info */}
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-white text-sm">
+                    <p className="font-medium text-slate-700 text-sm">
                       {c.firstName} {c.lastName}
                     </p>
-                    <p className="text-xs text-white/60 truncate">
+                    <p className="text-xs text-slate-400 truncate">
                       {c.company && <span>{c.company} · </span>}
                       {c.email}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {statusBadge(c.status)}
-                    <ChevronRight size={14} className="text-white/40" />
+                    <ChevronRight size={14} className="text-slate-300" />
                   </div>
                 </button>
               ))}

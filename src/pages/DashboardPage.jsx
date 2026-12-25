@@ -1,84 +1,34 @@
-import { useEffect, useState } from 'react'
-import { collection, getDocs, query, orderBy, limit } from 'firebase/firestore'
-import { db, isFirebaseConfigured } from '../firebase'
-import { ClipboardList, Users, FileText, Mail, TrendingUp } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import NotConfigured from '../components/NotConfigured'
-
-function StatCard({ label, value, icon: Icon, iconBg, glowClass, to }) {
-  return (
-    <Link to={to} className="block card-dark rounded-xl p-6 transition-all hover:scale-[1.01]">
-      <div className="flex items-center justify-between mb-4">
-        <span className="text-sm font-medium text-white/75">{label}</span>
-        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${iconBg} ${glowClass}`}>
-          <Icon size={20} className="text-white" />
-        </div>
-      </div>
-      <p className="text-3xl font-bold text-white">{value ?? '—'}</p>
-    </Link>
-  )
-}
-
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { adminRequest } from '../api';
+import { money } from '../payment-utils';
+import { useChicagoDate } from '../records';
 export default function DashboardPage() {
-  const [stats, setStats] = useState({ surveys: null, responses: null, contacts: null })
-  const [recentResponses, setRecentResponses] = useState([])
-
-  useEffect(() => {
-    if (!isFirebaseConfigured) return
-    async function load() {
-      try {
-        const [surveysSnap, responsesSnap, contactsSnap] = await Promise.all([
-          getDocs(collection(db, 'surveys')),
-          getDocs(query(collection(db, 'responses'), orderBy('submittedAt', 'desc'), limit(5))),
-          getDocs(collection(db, 'contacts')),
-        ])
-        setStats({ 
-          surveys: surveysSnap.size, 
-          responses: responsesSnap.size,
-          contacts: contactsSnap.size 
-        })
-        setRecentResponses(responsesSnap.docs.map(d => ({ id: d.id, ...d.data() })))
-      } catch {
-        // Firebase not configured yet
-      }
-    }
-    load()
-  }, [])
-
-  if (!isFirebaseConfigured) return <NotConfigured feature="The dashboard" />
-
-  return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-white">Dashboard</h1>
-        <p className="text-white/70 mt-1">Welcome back. Here's what's going on.</p>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <StatCard label="Active Surveys" value={stats.surveys} icon={ClipboardList} iconBg="bg-blue-600" glowClass="glow-teal" to="/surveys" />
-        <StatCard label="Total Responses" value={stats.responses} icon={TrendingUp} iconBg="bg-emerald-600" glowClass="glow-emerald" to="/surveys" />
-        <StatCard label="CRM Contacts" value={stats.contacts} icon={Users} iconBg="bg-purple-600" glowClass="glow-purple" to="/crm" />
-        <StatCard label="Open Invoices" value="—" icon={FileText} iconBg="bg-orange-500" glowClass="glow-orange" to="/invoices" />
-      </div>
-
-      <div className="card-dark rounded-xl p-6">
-        <h2 className="font-semibold text-white mb-4">Recent Survey Responses</h2>
-        {recentResponses.length === 0 ? (
-          <p className="text-white/55 text-sm">No responses yet. Share a survey link to get started.</p>
-        ) : (
-          <div className="divide-y divide-white/15">
-            {recentResponses.map(r => (
-              <div key={r.id} className="py-3 flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-white/90">{r.surveyTitle}</p>
-                  <p className="text-xs text-white/60">{r.submittedAt?.toDate?.()?.toLocaleString() ?? r.submittedAt}</p>
-                </div>
-                <span className="text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 px-2 py-0.5 rounded-full">Submitted</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  )
+  const [data, setData] = useState(null), [error, setError] = useState(''), [retry, setRetry] = useState(0);
+  const [queueState, setQueueState] = useState({});
+  const today = useChicagoDate();
+  useEffect(() => { let active = true; setError(''); setData(null); setQueueState({}); adminRequest('/api/summary', {}).then(d => { if (active) setData(d); }).catch(e => { if (active) setError(e.message); }); return () => { active = false; }; }, [retry, today]);
+  async function loadQueue(queue) {
+    const cursor = data.queuePages[queue].nextCursor, asOfDate = data.asOfDate;
+    setQueueState(current => ({ ...current, [queue]: { loading: true } }));
+    try {
+      const result = await adminRequest('/api/summary', { queue, cursor, action: 'summary.queue', collection: queue, id: cursor });
+      setData(current => {
+        if (!current || current.asOfDate !== asOfDate || current.queuePages[queue].nextCursor !== cursor) return current;
+        const rows = new Map(current[queue].map(row => [row.id, row]));
+        result.page.rows.forEach(row => rows.set(row.id, row));
+        return { ...current, [queue]: [...rows.values()], queuePages: { ...current.queuePages, [queue]: { hasMore: result.page.hasMore, nextCursor: result.page.nextCursor } } };
+      });
+      setQueueState(current => ({ ...current, [queue]: {} }));
+    } catch (e) { setQueueState(current => ({ ...current, [queue]: { error: e.message } })); }
+  }
+  if (error) return <p role="alert">{error} <button onClick={() => setRetry(n => n + 1)}>Retry dashboard</button></p>;
+  if (!data) return <p role="status">Loading dashboard…</p>;
+  const stats = data.stats;
+  return <div className="client-workspace min-w-0 break-words space-y-6"><header><h1 className="text-2xl font-bold">Today’s workspace</h1><p>Client work, follow-ups, and money received. Archived records never erase outstanding debt.</p><button onClick={() => setRetry(n => n + 1)}>Refresh dashboard</button></header>
+    {stats.unreconciled > 0 && <p role="alert" className="workspace-notice">{stats.unreconciled} legacy invoices require verified balance reconciliation. The outstanding total is withheld until reconciliation is complete.</p>}
+    <div className="grid gap-4 sm:grid-cols-3">{[['Active clients', stats.activeClients, '/crm'], ['Outstanding', stats.unreconciled ? 'Reconciliation required' : money(stats.outstanding), '/invoices'], ['Received this month', money(stats.monthPaid), '/payments']].map(([name,value,to]) => <Link className="workspace-section" to={to} key={name}><h2>{name}</h2><p className="text-2xl font-bold">{value}</p></Link>)}</div>
+    <p className="text-sm">Received totals include all received payments, including archived records, independent of list filters or pages. Month and due dates use America/Chicago{data.asOfDate ? ` · as of ${data.asOfDate}` : ''}.</p>
+    {[['followups', 'Follow-ups due', c => `${c.firstName || ''} ${c.lastName || ''} · ${c.followUpDate}`, c => `/clients/${c.id}`], ['tasks', 'Upcoming work', t => `${t.title} · ${t.dueDate || 'No due date'}`, t => t.contactId ? `/clients/${t.contactId}` : '/crm'], ['capacity', 'Near included-hour limit', p => `${p.contactName || p.contactId} · ${p.remaining} minutes remaining`, p => `/clients/${p.contactId}`], ['overdue', 'Overdue invoices', i => `${i.invoiceNumber || i.id} · ${i.accountingVersion === 2 ? `${money(i.balanceDue)} due` : 'Balance needs reconciliation'}${i.archivedAt ? ' · archived' : ''}`, () => '/invoices'], ['recentPayments', 'Recent payments', p => `${p.contactName || p.contactId || 'Unlinked payment'} · ${money(p.amount)} · ${p.paymentDate}`, () => '/payments']].map(([queue,title,label,url]) => <section key={queue} className="workspace-section" aria-label={title}><h2>{title}</h2>{data[queue]?.length ? data[queue].map(row => <article key={row.id}><Link className="min-w-0 [overflow-wrap:anywhere]" to={url(row)}>{label(row)}</Link></article>) : <p>Nothing to show in this queue.</p>}{queueState[queue]?.error && <p role="alert">{queueState[queue].error}</p>}{data.queuePages?.[queue]?.hasMore && <button disabled={queueState[queue]?.loading} onClick={() => loadQueue(queue)}>{queueState[queue]?.loading ? 'Loading…' : `Load more ${title.toLowerCase()}`}</button>}</section>)}
+  </div>;
 }

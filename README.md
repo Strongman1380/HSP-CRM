@@ -1,5 +1,9 @@
 # Survey Platform
 
+## Production CRM address
+
+The production CRM is built into the Hostinger website at `https://www.hinrichsspecialtyservices.com/crm/`. Public navigation points to `/crm/login`, keeping the website and admin interface on one visible domain. Firebase Hosting remains an API origin for Cloud Functions and is not the public CRM destination.
+
 A generic, extensible survey platform that allows you to create and manage multiple surveys. Built with Node.js/Express backend and vanilla JavaScript frontend.
 
 ## Features
@@ -71,13 +75,13 @@ survey-platform/
 
 ### Question Types
 
-| Type | Description | Options |
-|------|-------------|---------|
-| `text` | Single-line text input | - |
-| `email` | Email input with validation | - |
-| `number` | Numeric input | - |
-| `textarea` | Multi-line text input | - |
-| `radio` | Single choice from options | `options: ["Option 1", "Option 2"]` |
+| Type       | Description                  | Options                             |
+| ---------- | ---------------------------- | ----------------------------------- |
+| `text`     | Single-line text input       | -                                   |
+| `email`    | Email input with validation  | -                                   |
+| `number`   | Numeric input                | -                                   |
+| `textarea` | Multi-line text input        | -                                   |
+| `radio`    | Single choice from options   | `options: ["Option 1", "Option 2"]` |
 | `checkbox` | Multiple choice from options | `options: ["Option 1", "Option 2"]` |
 
 ### Example Question
@@ -87,12 +91,7 @@ survey-platform/
   "id": "feedback",
   "type": "radio",
   "label": "How satisfied are you?",
-  "options": [
-    "Very satisfied",
-    "Satisfied",
-    "Neutral",
-    "Dissatisfied"
-  ],
+  "options": ["Very satisfied", "Satisfied", "Neutral", "Dissatisfied"],
   "required": true
 }
 ```
@@ -100,16 +99,19 @@ survey-platform/
 ## API Endpoints
 
 ### Get All Surveys
+
 ```
 GET /api/surveys
 ```
 
 ### Get Single Survey
+
 ```
 GET /api/surveys/:id
 ```
 
 ### Submit Response
+
 ```
 POST /api/surveys/:id/responses
 Content-Type: application/json
@@ -121,21 +123,26 @@ Content-Type: application/json
 ```
 
 ### Get Responses (Admin)
+
 ```
 GET /api/surveys/:id/responses
 ```
 
 ### Export Responses
+
 ```
 GET /api/surveys/:id/export
 ```
+
 Returns a downloadable JSON file with all responses.
 
 ## Response Storage
 
 Responses are stored in the `responses/` folder as JSON files:
+
 - File naming: `{survey-id}-responses.json`
 - Format:
+
 ```json
 {
   "surveyId": "fillmore-powerlifting",
@@ -154,6 +161,7 @@ Responses are stored in the `responses/` folder as JSON files:
 ## Customization
 
 ### Styling
+
 Edit `public/styles.css` to customize colors, fonts, and layout. CSS variables at the top of the file make it easy to change the color scheme:
 
 ```css
@@ -166,7 +174,9 @@ Edit `public/styles.css` to customize colors, fonts, and layout. CSS variables a
 ```
 
 ### Branding
+
 Update the header in `public/index.html`:
+
 ```html
 <header>
   <h1>Your Organization Name</h1>
