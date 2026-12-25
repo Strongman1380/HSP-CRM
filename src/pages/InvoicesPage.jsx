@@ -1,7 +1,7 @@
 import { useDialog } from "../components/Dialog";
 import { useEffect, useMemo, useState } from "react";
 import { collection, doc, getDoc, getDocFromServer, getDocs, onSnapshot, query, limit } from "firebase/firestore";
-import { Check, Copy, Edit2, Eye, FileText, Loader2, Mail, Plus, Printer, Send, ShieldOff, Trash2, X } from "lucide-react";
+import { Check, Copy, Edit2, Eye, FileText, Loader2, Mail, Plus, Printer, ShieldOff, Trash2, X } from "lucide-react";
 import { auth, db, isFirebaseConfigured } from "../firebase";
 import { adminRequest, apiUrl } from "../api";
 import NotConfigured from "../components/NotConfigured";
@@ -109,6 +109,12 @@ function InvoiceModal({ invoice, number, contacts, onClose, onSaved }) {
     event.preventDefault();
     if ((form.clientEmail || "").trim().length > 180) return setError("Client email exceeds 180 characters.");
     if (!form.clientName.trim()) return setError("Choose or enter a client.");
+    if (!Number.isFinite(Number(form.taxPct)) || Number(form.taxPct) < 0 || Number(form.taxPct) > 100) return setError("Tax must be between 0 and 100 percent.");
+    if (form.items.some(item => item.rate === "" || !Number.isFinite(Number(item.rate)) || Number(item.rate) < 0 || Number(item.rate) > 1e9)) return setError("Each rate must be a valid amount of zero or more.");
+    if (form.items.some(item => {
+      const hours = Number(item.hours || 0), minutes = Number(item.minutes || 0);
+      return !Number.isInteger(hours) || hours < 0 || hours > 100000 || !Number.isInteger(minutes) || minutes < 0 || minutes > 59 || (item.isHourly && hours * 60 + minutes <= 0);
+    })) return setError("Check hourly time: whole hours and 0–59 minutes are required.");
     if (!Number.isFinite(Number(form.discount)) || Number(form.discount) < 0 || Number(form.discount) > calculated.subtotal) return setError("Discount cannot exceed subtotal.");
     if (form.items.some(item => String(item.description ?? "").trim().length > 1000)) return setError("Item descriptions must be 1,000 characters or fewer.");
     if (form.items.some(item => !(Number(item.qty ?? 1) > 0 && Number(item.qty ?? 1) <= 100000))) return setError("Quantity must be greater than zero and no more than 100,000.");
@@ -127,13 +133,13 @@ function InvoiceModal({ invoice, number, contacts, onClose, onSaved }) {
         status: form.status,
         items: form.items.map((item) => ({
           description: String(item.description || "").trim(),
-          rate: Math.max(0, Number(item.rate || 0)),
+          rate: Number(item.rate),
           qty: Number(item.qty ?? 1),
           isHourly: Boolean(item.isHourly),
-          hours: Math.max(0, Number(item.hours || 0)),
-          minutes: Math.min(59, Math.max(0, Number(item.minutes || 0))),
+          hours: Number(item.hours || 0),
+          minutes: Number(item.minutes || 0),
         })),
-        taxPct: Math.max(0, Number(form.taxPct || 0)),
+        taxPct: Number(form.taxPct || 0),
         ...calculated,
         ...correction,
         notes: String(form.notes || "").trim().slice(0, 4000),
@@ -374,46 +380,6 @@ export default function InvoicesPage() {
     }
   }
 
-  async function sendEmail(invoice) {
-    if (!invoice.clientEmail) return setMessage("Add the client email to the invoice before sending.");
-    if (!Number.isSafeInteger(invoice.version)) return setMessage("Reload and review this invoice before sending.");
-    if (!window.confirm(`Send invoice ${invoice.invoiceNumber} to ${invoice.clientEmail} through Resend?\nBalance due: ${money(invoice.balanceDue ?? invoice.total)}.\n\nThe email uses the reviewed invoice; later changes may not appear.`)) return;
-    setPreparing(invoice.id);
-    setMessage("");
-    try {
-      const token = await auth.currentUser?.getIdToken();
-      if (!token) { setMessage("Sign in as administrator to send an invoice."); return; }
-      const requestId = crypto.randomUUID();
-      async function requestSend(confirmation = {}) {
-        const response = await fetch(apiUrl("/api/send-invoice"), { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: "send", invoiceId: invoice.id, expectedVersion: invoice.version, expectedEmail: invoice.clientEmail, requestId, ...confirmation }), signal: AbortSignal.timeout(30000) });
-        const result = await response.json().catch(() => ({}));
-        return response.ok ? result : { status: "error", error: result.error };
-      }
-      let result = await requestSend();
-      if (result.status === "confirmation_required") {
-        if (!window.confirm(`Resend already accepted an earlier email for invoice ${invoice.invoiceNumber}. Send another copy to ${invoice.clientEmail}?`)) return;
-        result = await requestSend({ confirmRepeat: true, expectedAcceptedAttemptId: result.previousAttemptId });
-      } else if (result.status === "retry_confirmation_required") {
-        if (!window.confirm(`Resend rejected the previous attempt for invoice ${invoice.invoiceNumber}. Have you corrected the issue and want to retry sending to ${invoice.clientEmail}?`)) return;
-        result = await requestSend({ confirmRetry: true, expectedRejectedAttemptId: result.previousAttemptId });
-      }
-      const messages = {
-        accepted: result.duplicate ? "Resend previously accepted this invoice version. Check delivery in Resend; the invoice status is unchanged." : "Resend accepted the email, but delivery is not confirmed. Invoice status is unchanged; mark it Sent when appropriate.",
-        rejected: "Resend rejected this invoice email. Fix the issue before explicitly retrying.",
-        reserved: "An email attempt is pending. If it stays pending, an administrator must verify Resend and reconcile the send record before another attempt.",
-        unknown: "Email outcome is unknown and may have been accepted. An administrator must verify Resend and reconcile the send record before another attempt.",
-        confirmation_required: "Email history changed while you were confirming. Review it before trying again.",
-        retry_confirmation_required: "The rejected attempt changed while you were confirming. Review it before trying again.",
-        error: result.error || "Email outcome could not be confirmed. Check Resend before trying again.",
-      };
-      setMessage(messages[result.status] || "Email outcome could not be confirmed. Check Resend before trying again.");
-    } catch {
-      setMessage("Email outcome could not be confirmed. Check Resend; if an attempt is recorded, an administrator must reconcile it before another send.");
-    } finally {
-      setPreparing("");
-    }
-  }
-
   const filtered = useMemo(() => invoices.filter((invoice) => filter === "archived" ? invoice.archivedAt : !invoice.archivedAt && (filter === "all" || invoice.status === filter)), [invoices, filter]);
   const unreconciled = invoices.some(invoice => invoice.accountingVersion !== 2);
   const summary = invoices.reduce((current, invoice) => ({ outstanding: current.outstanding + Number(invoice.balanceDue ?? invoice.total ?? 0), paid: current.paid + Number(invoice.amountPaid || 0) }), { outstanding: 0, paid: 0 });
@@ -422,7 +388,6 @@ export default function InvoicesPage() {
   function actions(invoice, showLabels = false) {
     return <div className="flex flex-wrap justify-end gap-1.5">
       <button onClick={() => prepareEmail(invoice)} disabled={preparing === invoice.id} className="grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-400 hover:bg-blue-50 hover:text-blue-600" aria-label={`Prepare email for ${invoice.invoiceNumber}`} title="Prepare email">{preparing === invoice.id ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}</button>
-      {!invoice.archivedAt && <button onClick={() => sendEmail(invoice)} disabled={preparing === invoice.id} className="grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-500 hover:bg-blue-50 hover:text-blue-600" aria-label={`Send ${invoice.invoiceNumber} via Resend`} title="Send email via Resend"><Send size={16} /></button>}
       <button onClick={() => previewInvoice(invoice)} disabled={outputPending === invoice.id} className="grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-500 hover:bg-blue-50 hover:text-blue-600" aria-label={`Preview ${invoice.invoiceNumber}`} title="Preview invoice"><Eye size={16} /></button>
       <button onClick={() => copyInvoice(invoice)} disabled={outputPending === invoice.id} className="grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-500 hover:bg-blue-50 hover:text-blue-600" aria-label={`Copy email text for ${invoice.invoiceNumber}`} title="Copy email text"><Copy size={16} /></button>
       <button onClick={() => printInvoice(invoice)} disabled={outputPending === invoice.id} className="grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700" aria-label={`Print ${invoice.invoiceNumber}`} title="Print or save PDF"><Printer size={16} /></button>

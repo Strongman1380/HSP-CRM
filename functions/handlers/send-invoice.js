@@ -2,7 +2,6 @@ const { applyCors } = require("./cors");
 const { verifyAdmin } = require("./auth");
 const admin = require("firebase-admin");
 const { rejectOversizedJson } = require("./request-limits");
-const { deliverInvoiceEmail } = require("./invoice-email-delivery");
 
 const { prepareInvoicePaymentOptions } = require("./invoice-payment-settings");
 
@@ -17,7 +16,7 @@ function quantityLabel(item) {
   return `${hours ? `${hours}h ` : ""}${minutes ? `${minutes}m` : ""}`.trim() || "0h";
 }
 
-function createSendInvoiceHandler({ verifyAdminFn = verifyAdmin, firestore = () => admin.firestore(), prepareOptions = prepareInvoicePaymentOptions, deliver = deliverInvoiceEmail, env = process.env, fetchImpl = (...args) => fetch(...args) } = {}) {
+function createSendInvoiceHandler({ verifyAdminFn = verifyAdmin, firestore = () => admin.firestore(), prepareOptions = prepareInvoicePaymentOptions } = {}) {
 return async (req, res) => {
   const corsAllowed = applyCors(req, res);
   if (req.method === "OPTIONS") return corsAllowed ? res.status(204).end() : res.status(403).end();
@@ -28,9 +27,7 @@ return async (req, res) => {
   if (!administrator.ok) return res.status(administrator.status).json({ error: administrator.error });
   if (rejectOversizedJson(req, res, 4000)) return;
   const action = req.body?.action || "prepare";
-  if (!["prepare", "send"].includes(action)) return res.status(400).json({ error: "Unsupported invoice email action." });
-  if (action === "send" && (!/^[\w-]{16,200}$/.test(req.body.requestId || "") || (req.body.confirmRepeat !== undefined && typeof req.body.confirmRepeat !== "boolean") || (req.body.confirmRetry !== undefined && typeof req.body.confirmRetry !== "boolean"))) return res.status(400).json({ error: "Invalid email request or confirmation." });
-  if (action === "send" && (!env.RESEND_API_KEY?.trim() || !env.RESEND_FROM_EMAIL?.trim())) return res.status(503).json({ error: "Invoice email is not configured. Check the provider key and sender." });
+  if (action !== "prepare") return res.status(400).json({ error: "Unsupported invoice email action." });
 
   const invoiceId = String(req.body?.invoiceId || "").trim();
   if (!/^[\w-]{1,200}$/.test(invoiceId)) return res.status(400).json({ error: "Invoice ID required" });
@@ -40,7 +37,6 @@ return async (req, res) => {
   if (!invoiceSnapshot.exists) return res.status(404).json({ error: "Invoice not found" });
   let invoice = invoiceSnapshot.data();
   if (!Array.isArray(invoice.items)) return res.status(400).json({ error: "Invoice items are invalid" });
-  if (action === "send" && (!Number.isSafeInteger(req.body.expectedVersion) || req.body.expectedVersion !== invoice.version || req.body.expectedEmail !== invoice.clientEmail)) return res.status(409).json({ error: "Invoice or recipient changed. Reload and review it before sending." });
 
   if (invoice.accountingVersion !== 2) return res.status(409).json({ error: "Reconcile the legacy invoice before preparing an email." });
   try {
@@ -48,7 +44,6 @@ return async (req, res) => {
     // Read ledger fields and the frozen instructions from the same document revision.
     invoice = (await invoiceRef.get()).data();
     if (!invoice) return res.status(404).json({ error: "Invoice not found" });
-    if (action === "send" && (req.body.expectedVersion !== invoice.version || req.body.expectedEmail !== invoice.clientEmail)) return res.status(409).json({ error: "Invoice or recipient changed. Reload and review it before sending." });
   } catch (error) {
     return res.status(error.status || 500).json({ error: error.status ? error.message : "Invoice payment options could not be prepared." });
   }
@@ -116,15 +111,6 @@ ${invoice.notes ? `<tr><td style="padding:22px 34px"><p style="margin:0 0 6px;fo
 
   const emailText = invoiceEmailText(invoice);
   const subject = `Invoice ${String(invoice.invoiceNumber || "").slice(0, 80)} from HSST`;
-  if (action === "send") {
-    try {
-      const result = await deliver({ db, invoiceId, invoice, actor: administrator.user, subject, html: emailHtml, text: emailText, sender: env.RESEND_FROM_EMAIL.trim(), apiKey: env.RESEND_API_KEY, fetchImpl, requestId: req.body.requestId, confirmRepeat: req.body.confirmRepeat === true, expectedAcceptedAttemptId: req.body.expectedAcceptedAttemptId, confirmRetry: req.body.confirmRetry === true, expectedRejectedAttemptId: req.body.expectedRejectedAttemptId });
-      return res.json(result);
-    } catch (error) {
-      if (!error.status) console.error("[send-invoice] delivery failed", error.code || error.name);
-      return res.status(error.status || 500).json({ error: error.status ? error.message : "Email outcome could not be confirmed. Check Resend before trying again." });
-    }
-  }
   return res.json({
     success: true,
     emailHtml,
