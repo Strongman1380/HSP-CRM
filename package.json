@@ -4,14 +4,17 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "build:hostinger": "vite build --mode hostinger",
+    "preview": "vite preview",
+    "functions:build": "npm --prefix functions run build",
+    "deploy:firebase": "node scripts/check-backend-release.mjs && npm --prefix functions run build && firebase deploy --only functions,firestore:rules,firestore:indexes,hosting --project hsp-crm"
   },
   "dependencies": {
-    "firebase": "^11.0.0",
+    "firebase": "^13.5.1",
     "lucide-react": "^0.469.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0"
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",

@@ -4,11 +4,11 @@ import { Link } from 'react-router-dom'
 export default function NotConfigured({ feature = 'This feature' }) {
   return (
     <div className="card-dark rounded-xl p-14 text-center max-w-md mx-auto mt-8">
-      <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center mx-auto mb-4 glow-green">
-        <Settings size={22} className="text-amber-400" />
+      <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center mx-auto mb-4">
+        <Settings size={22} className="text-blue-500" />
       </div>
-      <h2 className="font-semibold text-white mb-1">Firebase Not Configured</h2>
-      <p className="text-sm text-white/65 mb-5">
+      <h2 className="font-semibold text-slate-800 mb-1">Firebase Not Configured</h2>
+      <p className="text-sm text-slate-500 mb-5">
         {feature} requires Firebase. Add your environment variables to get started.
       </p>
       <Link

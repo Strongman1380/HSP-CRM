@@ -1,54 +1,43 @@
-import { Settings } from 'lucide-react'
+import { Settings, ShieldCheck } from "lucide-react";
+import InvoicePaymentSettings from "../components/InvoicePaymentSettings";
+
+const environment = [
+  ["VITE_FIREBASE_*", "Firebase web application configuration"],
+  ["ANTHROPIC_API_KEY", "Chat assistant and administrator survey builder"],
+  ["SENDGRID_API_KEY", "Invoice and campaign email delivery when enabled"],
+  ["SENDGRID_FROM_EMAIL", "Verified email sender"],
+  ["SENDGRID_FROM_NAME", "Name displayed on outgoing email"],
+  ["INVOICE_PAYMENT_ORIGIN", "HTTPS origin for invoice payment links"],
+  ["STRIPE_SECRET_KEY", "Stripe API credentials stored in Firebase Secret Manager"],
+  ["ALLOWED_ORIGIN", "Comma-separated production and local origins"],
+];
 
 export default function SettingsPage() {
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">Settings</h1>
-        <p className="text-white/70 mt-1">Configure your business platform.</p>
-      </div>
+    <div className="max-w-3xl space-y-6">
+      <header>
+        <div className="mb-2 flex items-center gap-2 text-blue-600"><Settings size={20} /><span className="text-sm font-semibold">Platform settings</span></div>
+        <h1 className="text-2xl font-bold text-slate-800">Configuration</h1>
+        <p className="mt-1 text-slate-500">Operational settings are stored securely in Firebase and the deployment environment.</p>
+      </header>
 
-      <div className="space-y-4 max-w-xl">
-        <div className="card-dark rounded-xl p-6">
-          <h2 className="font-semibold text-white mb-4">Environment Variables Needed</h2>
-          <p className="text-sm text-white/75 mb-4">
-            Add these to your Vercel project settings under <strong className="text-white/80">Environment Variables</strong>:
-          </p>
-          <div className="space-y-2 font-mono text-xs">
-            {[
-              ['VITE_FIREBASE_API_KEY', 'From Firebase console'],
-              ['VITE_FIREBASE_AUTH_DOMAIN', 'your-project.firebaseapp.com'],
-              ['VITE_FIREBASE_PROJECT_ID', 'your-project-id'],
-              ['VITE_FIREBASE_STORAGE_BUCKET', 'your-project.appspot.com'],
-              ['VITE_FIREBASE_MESSAGING_SENDER_ID', 'From Firebase console'],
-              ['VITE_FIREBASE_APP_ID', 'From Firebase console'],
-              ['ANTHROPIC_API_KEY', 'For AI survey builder'],
-              ['RESEND_API_KEY', 'For email notifications + invoice sending'],
-              ['NOTIFY_EMAIL', 'Your email address'],
-              ['STRIPE_SECRET_KEY', 'From Stripe Dashboard → Developers → API keys'],
-              ['PAYMENT_SUCCESS_URL', 'URL client sees after paying (e.g. your website)'],
-              ['INVOICE_FROM_EMAIL', 'Verified Resend sender (e.g. invoices@yourdomain.com)'],
-            ].map(([key, desc]) => (
-              <div key={key} className="flex items-start gap-2 p-2 bg-white/4 border border-white/15 rounded-lg">
-                <span className="text-amber-400 font-bold shrink-0">{key}</span>
-                <span className="text-white/55"># {desc}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+      <InvoicePaymentSettings />
 
-        <div className="card-dark rounded-xl p-6">
-          <h2 className="font-semibold text-white mb-2">Firebase Setup</h2>
-          <ol className="text-sm text-white/75 space-y-1 list-decimal list-inside">
-            <li>Go to <strong className="text-white/80">console.firebase.google.com</strong></li>
-            <li>Create a new project</li>
-            <li>Add a Web app → copy the config values</li>
-            <li>Enable <strong className="text-white/80">Firestore Database</strong> in Build menu</li>
-            <li>Set Firestore rules to allow reads/writes while building</li>
-            <li>Add all VITE_FIREBASE_* env vars to Vercel</li>
-          </ol>
+      <section className="card-dark rounded-xl p-6">
+        <div className="mb-4 flex items-center gap-2"><ShieldCheck size={18} className="text-blue-600" /><h2 className="font-semibold text-slate-800">Required environment variables</h2></div>
+        <div className="space-y-2">
+          {environment.map(([key, description]) => (
+            <div key={key} className="grid gap-1 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[180px_1fr]">
+              <code className="text-xs font-bold text-blue-700">{key}</code>
+              <span className="text-sm text-slate-500">{description}</span>
+            </div>
+          ))}
         </div>
-      </div>
+      </section>
+
+      <section className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-900">
+        Store secret keys and passwords in the deployment environment. Share private banking instructions directly with customers.
+      </section>
     </div>
-  )
+  );
 }
